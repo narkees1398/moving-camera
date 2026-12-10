@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10172c">
+<title>Frame Shift — A Moving Camera Platformer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{color-scheme:dark;--ink:#f3f5ff;--muted:#9ba8c7;--cyan:#69f0dc;--violet:#a88bff;--panel:rgba(20,29,53,.86)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#10172c;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+button{font:inherit;color:inherit;cursor:pointer}.game-shell{width:min(1120px,100%)}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:38px;height:38px;border:1px solid #6df2dc;border-radius:12px;display:grid;place-items:center;color:#6df2dc;font-size:20px;box-shadow:0 0 24px #48ebce2e}.brand-name{font-weight:700;letter-spacing:.13em;font-size:13px}.brand-sub{font:10px "DM Mono",monospace;color:var(--muted);letter-spacing:.1em;margin-top:3px}.top-actions{display:flex;gap:8px}.ui-button{background:#202b48;border:1px solid #354366;border-radius:9px;padding:9px 13px;font-size:12px;transition:.18s}.ui-button:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px)}.ui-button.primary{background:var(--cyan);border-color:var(--cyan);color:#10202a;font-weight:700;padding:12px 20px}.stage{position:relative;overflow:hidden;border:1px solid #354366;border-radius:16px;background:#111a33;box-shadow:0 28px 90px #070b16a3}.stage canvas{display:block;width:100%;height:auto;aspect-ratio:1100/650;touch-action:none}.hud{position:absolute;inset:15px 17px auto;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;pointer-events:none}.hud-group{display:flex;gap:8px;align-items:center}.chip{padding:8px 11px;background:#121b32c9;border:1px solid #52608177;border-radius:9px;backdrop-filter:blur(8px);font:11px "DM Mono",monospace;letter-spacing:.04em}.chip b{color:var(--cyan);font-weight:500}.objective{position:absolute;left:50%;top:16px;transform:translateX(-50%);max-width:48%;text-align:center;padding:8px 12px;border:1px solid #52608177;border-radius:9px;background:#121b32c9;color:#c5cde1;font-size:11px;backdrop-filter:blur(8px)}.trigger-hud{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#121b32de;border:1px solid #59707d;border-radius:999px;padding:9px 15px;font:11px "DM Mono",monospace;color:#c8d2e7;pointer-events:none;white-space:nowrap}.trigger-hud b{color:var(--cyan)}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#10172ce8,#111b33c9);backdrop-filter:blur(5px);padding:24px;z-index:3}.overlay.hidden{display:none}.card{width:min(500px,100%);text-align:center;padding:30px 32px;border:1px solid #465574;border-radius:18px;background:linear-gradient(145deg,#202c49f2,#141d35f5);box-shadow:0 24px 70px #080d1a80}.eyebrow{font:10px "DM Mono",monospace;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase}.card h1{font-size:clamp(34px,6vw,57px);line-height:.98;letter-spacing:-.06em;margin:15px 0 12px}.card h2{font-size:30px;letter-spacing:-.04em;margin:11px 0}.card p{color:#adb8d2;line-height:1.6;font-size:14px;margin:12px auto 20px;max-width:400px}.key-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:19px 0 24px;text-align:left}.key{background:#111a30;border:1px solid #344260;border-radius:9px;padding:10px;font:10px "DM Mono",monospace;color:#aab7d2}.key strong{display:block;font-size:12px;color:#f1f3fc;margin-bottom:4px}.card-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}.footer{display:flex;justify-content:space-between;gap:10px;color:#8190b0;font:10px "DM Mono",monospace;padding:12px 3px}.mobile-controls{display:none;position:absolute;inset:auto 12px 54px;justify-content:space-between;pointer-events:none}.mobile-controls>div{display:flex;gap:9px}.mobile-controls button{pointer-events:auto;background:#182541bd;border:1px solid #7280a477;border-radius:12px;width:50px;height:47px;font-size:18px;backdrop-filter:blur(6px);touch-action:none}.mobile-controls button:active{border-color:var(--cyan);color:var(--cyan)}
+@media(max-width:650px){body{padding:12px}.brand-sub{display:none}.hud{inset:8px 8px auto}.chip{padding:6px 7px;font-size:9px}.objective{top:48px;max-width:90%;font-size:9px;padding:6px 8px}.trigger-hud{bottom:8px;font-size:9px;padding:7px 10px}.mobile-controls{display:flex}.footer{font-size:8px}.card{padding:24px 18px}.key-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main class="game-shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">◈</div><div><div class="brand-name">FRAME SHIFT</div><div class="brand-sub">A MOVING CAMERA PLATFORMER</div></div></div>
+    <div class="top-actions"><button class="ui-button" id="restartBtn" title="Restart level (R)">↻ Restart</button><button class="ui-button" id="pauseBtn" title="Pause (Esc)">Ⅱ Pause</button></div>
+  </header>
+  <section class="stage" aria-label="Frame Shift game">
+    <canvas id="game" width="1100" height="650" aria-label="Platform game canvas"></canvas>
+    <div class="hud">
+      <div class="hud-group"><div class="chip">LEVEL <b id="levelLabel">—</b></div><div class="chip">CHECKPOINT <b id="checkpointLabel">—</b></div></div>
+      <div class="objective" id="objective">Activate the camera switch to shift the room.</div>
+      <div class="hud-group"><div class="chip">PROGRESS <b id="progressLabel">0%</b></div><div class="chip" id="timerChip" hidden>TIME <b id="timerLabel">90</b></div></div>
+    </div>
+    <div class="trigger-hud" id="triggerHint">◈ Find the camera trigger</div>
+    <div class="mobile-controls" aria-label="Touch controls">
+      <div><button data-key="ArrowLeft" aria-label="Move left">←</button><button data-key="ArrowRight" aria-label="Move right">→</button></div>
+      <div><button data-key="Space" aria-label="Jump">↑</button><button id="touchTrigger" aria-label="Activate camera">◈</button></div>
+    </div>
+    <div class="overlay" id="overlay">
+      <div class="card" id="card">
+        <div class="eyebrow">A game about changing your point of view</div>
+        <h1>FRAME<br>SHIFT<span style="color:var(--cyan)">.</span></h1>
+        <p>The camera is part of the world. Flip the room, move the platforms, and find a way through.</p>
+        <div class="key-grid">
+          <div class="key"><strong>A / D · ← / →</strong>Move</div><div class="key"><strong>SPACE</strong>Jump</div>
+          <div class="key"><strong>E</strong>Activate nearby camera</div><div class="key"><strong>R · ESC</strong>Restart · pause</div>
+        </div>
+        <div class="card-actions"><button class="ui-button primary" id="startBtn">Enter the frame&nbsp; →</button></div>
+      </div>
+    </div>
+  </section>
+  <footer class="footer"><span>MOVE · JUMP · SHIFT YOUR POINT OF VIEW</span><span>NO TWO FRAMES ARE THE SAME</span></footer>
+</main>
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const $ = id => document.getElementById(id);
+  const W = canvas.width, H = canvas.height;
+  const keys = new Set();
+  const colors = {cyan:"#67f0dc",violet:"#a58bff",gold:"#ffd27a",red:"#ff6685",white:"#f4f6ff"};
+  const levels = [
+    {
+      name:"01 · THE FIRST SHIFT", time:0, goalX:1038, start:{x:76,y:512},
+      ground:[{x:0,y:570,w:300,h:80},{x:938,y:540,w:162,h:110}],
+      platforms:[
+        {id:"a",w:138,h:16,sets:[{x:390,y:425},{x:335,y:492}]},
+        {id:"b",w:138,h:16,sets:[{x:615,y:300},{x:500,y:414}]},
+        {id:"c",w:138,h:16,sets:[{x:825,y:435},{x:665,y:336}]},
+        {id:"d",w:138,h:16,sets:[{x:890,y:300},{x:815,y:438}]}
+      ],
+      triggers:[{x:226,y:530,label:"LENS 01"}],
+      checkpoints:[{x:226,y:530,activated:false}],
+      hazards:[], disappearing:[],
+      objectives:["Find the glowing camera switch. Press E to rearrange the platforms.","The new route is open. Jump across the shifted platforms to the portal."]
+    },
+    {
+      name:"02 · THE MOVING FRAME", time:90, goalX:1038, start:{x:72,y:512},
+      ground:[{x:0,y:570,w:245,h:80},{x:945,y:540,w:155,h:110}],
+      platforms:[
+        {id:"a",w:125,h:16,sets:[{x:310,y:470},{x:280,y:490},{x:310,y:472},{x:310,y:472}]},
+        {id:"b",w:125,h:16,sets:[{x:495,y:375},{x:470,y:405},{x:500,y:410},{x:500,y:410}]},
+        {id:"c",w:125,h:16,sets:[{x:715,y:465},{x:690,y:470},{x:680,y:350},{x:700,y:350}]},
+        {id:"d",w:125,h:16,sets:[{x:875,y:360},{x:870,y:420},{x:855,y:425},{x:845,y:440}]},
+        {id:"e",w:125,h:16,sets:[{x:930,y:475},{x:930,y:475},{x:930,y:475},{x:930,y:475}]}
+      ],
+      triggers:[{x:190,y:531,label:"LENS 01"},{x:540,y:373,label:"LENS 02"},{x:754,y:310,label:"LENS 03"}],
+      checkpoints:[{x:190,y:531,activated:false},{x:540,y:373,activated:false},{x:754,y:310,activated:false}],
+      hazards:[{x:424,y:545,w:40,h:24,range:54,speed:1.7,phase:0},{x:780,y:515,w:48,h:23,range:80,speed:1.25,phase:2}],
+      disappearing:[{x:590,y:488,w:88,h:14,period:3.3,phase:0.4}],
+      objectives:["Reach the first lens and press E. Keep moving—90 seconds on the clock.","Shift at LENS 02, then climb to the high lens.","One last shift. The exit is waiting on the far side!","All lenses aligned. Reach the portal!"]
+    }
+  ];
+  let state="menu", levelIndex=0, player, platforms=[], particles=[], camera={x:0,shake:0}, time=0, levelTime=0, phase=0, checkpoint={x:72,y:512}, deaths=0, anim=0, jumpQueued=false, cameraFlash=0, completionTimer=0;
+  const overlay=$("overlay"), card=$("card");
+  function current(){return levels[levelIndex]}
+  function box(x,y,w,h){return {x,y,w,h}}
+  function resetLevel(index=levelIndex){
+    levelIndex=index; const L=current(); phase=0; levelTime=0; deaths=0; camera.x=0; camera.shake=0; particles=[];
+    player={x:L.start.x,y:L.start.y,w:30,h:42,vx:0,vy:0,onGround:false,face:1,invuln:0};
+    checkpoint={x:L.start.x,y:L.start.y};
+    platforms=L.platforms.map(p=>({id:p.id,w:p.w,h:p.h,x:p.sets[0].x,y:p.sets[0].y,fromX:p.sets[0].x,fromY:p.sets[0].y,targetX:p.sets[0].x,targetY:p.sets[0].y}));
+    updateHud();
+  }
+  function updateHud(){
+    const L=current(); $("levelLabel").textContent=String(levelIndex+1).padStart(2,"0");
+    $("checkpointLabel").textContent=deaths===0&&checkpoint.x===L.start.x?"START":"SAVED";
+    $("progressLabel").textContent=Math.max(0,Math.min(100,Math.round((player?player.x/L.goalX:0)*100)))+"%";
+    $("timerChip").hidden=!L.time;
+    if(L.time) $("timerLabel").textContent=Math.max(0,Math.ceil(L.time-levelTime));
+    const ti=Math.min(phase,L.objectives.length-1); $("objective").textContent=L.objectives[ti]||"Find the portal.";
+    const trigger=nearbyTrigger(); $("triggerHint").innerHTML=trigger?`◈ <b>E</b> · ACTIVATE ${trigger.label}`:phase>0?`✓ LENS ${phase} ALIGNED · FIND THE NEXT ONE`:"◈ Find the camera trigger";
+  }
+  function nearbyTrigger(){
+    const t=current().triggers[phase]; if(!t||!player)return null;
+    return Math.hypot((player.x+player.w/2)-t.x,(player.y+player.h/2)-t.y)<82?t:null;
+  }
+  function show(title,description,button,action,eyebrow="FRAME SHIFT"){
+    state="overlay"; overlay.classList.remove("hidden");
+    card.innerHTML=`<div class="eyebrow">${eyebrow}</div><h2>${title}</h2><p>${description}</p><div class="card-actions"><button class="ui-button primary" id="overlayAction">${button}</button></div>`;
+    $("overlayAction").addEventListener("click",action,{once:true});
+  }
+  function begin(){
+    resetLevel(0);state="playing";overlay.classList.add("hidden");time=0;
+  }
+  function restart(){if(state==="playing"||state==="paused"||state==="overlay"){resetLevel(levelIndex);state="playing";overlay.classList.add("hidden");}}
+  function togglePause(){
+    if(state==="playing"){state="paused";show("Paused","Take a breath. Your progress is safe.","Resume",()=>{state="playing";overlay.classList.add("hidden");});}
+    else if(state==="paused"){state="playing";overlay.classList.add("hidden");}
+  }
+  function spawnBurst(x,y,color=colors.cyan,count=25){
+    for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*240;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.45+Math.random()*.7,max:.8,size:2+Math.random()*4,color});}
+  }
+  function activate(){
+    if(state!=="playing")return;
+    const trigger=nearbyTrigger(); if(!trigger)return;
+    const L=current(); phase++;
+    L.platforms.forEach((p,i)=>{
+      const target=p.sets[Math.min(phase,p.sets.length-1)], live=platforms[i];
+      live.fromX=live.x;live.fromY=live.y;live.targetX=target.x;live.targetY=target.y;live.moveStart=anim;
+    });
+    checkpoint={x:player.x,y:player.y-8};
+    cameraFlash=.55;camera.shake=9;
+    spawnBurst(trigger.x,trigger.y,colors.cyan,42);
+    for(let i=0;i<9;i++)spawnBurst(platforms[i%platforms.length].x+platforms[i%platforms.length].w/2,platforms[i%platforms.length].y,colors.violet,3);
+    updateHud();
+  }
+  function die(){
+    if(player.invuln>0)return;
+    deaths++;spawnBurst(player.x+player.w/2,player.y+player.h/2,colors.red,20);
+    player.x=checkpoint.x;player.y=checkpoint.y;player.vx=0;player.vy=0;player.invuln=1.15;
+    camera.shake=10;updateHud();
+  }
+  function finishLevel(){
+    if(levelIndex===0){
+      show("Frame one, cleared.","Nice work. The next room has three lenses, moving hazards, and a 90-second countdown.","Enter level 02",()=>{resetLevel(1);state="playing";overlay.classList.add("hidden");},"LEVEL COMPLETE");
+    }else{
+      show("You found your way.","Both frames aligned. You're a natural at seeing things differently.","Play again",()=>{resetLevel(0);state="playing";overlay.classList.add("hidden");},"VICTORY · BOTH LEVELS COMPLETE");
+    }
+  }
+  function update(dt){
+    if(state!=="playing")return;
+    const L=current(); levelTime+=dt; anim+=dt;
+    if(L.time&&levelTime>=L.time){state="gameover";show("Time slipped away.","The frame reset, but your eye is sharper now. Try the challenge again.","Retry level",()=>{resetLevel(levelIndex);state="playing";overlay.classList.add("hidden");},"TIME'S UP");return;}
+    const left=keys.has("ArrowLeft")||keys.has("KeyA"),right=keys.has("ArrowRight")||keys.has("KeyD");
+    const accel=1900,maxSpeed=290;
+    if(left){player.vx-=accel*dt;player.face=-1} if(right){player.vx+=accel*dt;player.face=1}
+    if(!left&&!right)player.vx*=Math.pow(.0009,dt);
+    player.vx=Math.max(-maxSpeed,Math.min(maxSpeed,player.vx));
+    if(jumpQueued&&player.onGround){player.vy=-590;player.onGround=false;spawnBurst(player.x+player.w/2,player.y+player.h,colors.white,5)}
+    jumpQueued=false;
+    const oldY=player.y; player.vy=Math.min(900,player.vy+1500*dt);player.x+=player.vx*dt;player.y+=player.vy*dt;
+    player.x=Math.max(0,Math.min(W-player.w,player.x));
+    platforms.forEach(p=>{
+      if(Math.abs(p.x-p.targetX)>.01||Math.abs(p.y-p.targetY)>.01){
+        const q=Math.min(1,Math.max(0,(anim-(p.moveStart||0))/.62));p.x=p.fromX+(p.targetX-p.fromX)*ease(q);p.y=p.fromY+(p.targetY-p.fromY)*ease(q);
+      }
+      if(Math.abs(p.x-p.targetX)<1&&Math.abs(p.y-p.targetY)<1){p.x=p.targetX;p.y=p.targetY}
+    });
+    const solids=[...L.ground,...platforms];
+    L.disappearing.forEach(p=>{const on=(levelTime+p.phase)%p.period< p.period*.72;if(on)solids.push(p)});
+    player.onGround=false;
+    for(const s of solids){
+      const overlapX=player.x+player.w>s.x&&player.x<s.x+s.w;
+      if(!overlapX)continue;
+      const prevBottom=oldY+player.h;
+      if(player.vy>=0&&prevBottom<=s.y+9&&player.y+player.h>=s.y){
+        player.y=s.y-player.h;player.vy=0;player.onGround=true;
+      }else if(player.vy<0&&oldY>=s.y+s.h-2&&player.y<=s.y+s.h&&player.y+player.h>s.y+s.h){
+        player.y=s.y+s.h;player.vy=0;
+      }else if(player.y+player.h>s.y+5&&player.y<s.y+s.h-5&&player.x+player.w>s.x&&player.x<s.x+s.w){
+        if(player.vx>0)player.x=s.x-player.w;else if(player.vx<0)player.x=s.x+s.w;
+        player.vx=0;
+      }
+    }
+    if(player.y>H+80)die();
+    player.invuln=Math.max(0,player.invuln-dt);
+    L.hazards.forEach(h=>{
+      const hx=h.x+Math.sin(levelTime*h.speed+h.phase)*h.range;
+      if(player.x+player.w>hx&&player.x<hx+h.w&&player.y+player.h>h.y&&player.y<h.y+h.h)die();
+    });
+    L.disappearing.forEach(p=>{const active=(levelTime+p.phase)%p.period<p.period*.72;if(!active&&player.onGround&&player.x+player.w>p.x&&player.x<p.x+p.w&&Math.abs(player.y+player.h-p.y)<3){player.onGround=false;player.vy=10}});
+    if(phase>=L.triggers.length&&player.x+player.w>L.goalX-28&&player.y+player.h>470){finishLevel();return}
+    const desired=(phase%2?25:-19)+Math.max(-12,Math.min(12,(player.x+player.w/2-550)*.06));
+    camera.x+=(desired-camera.x)*Math.min(1,dt*3);
+    camera.shake=Math.max(0,camera.shake-dt*28);cameraFlash=Math.max(0,cameraFlash-dt);
+    particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=280*dt;p.vx*=.99});
+    updateHud();
+  }
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  function rounded(x,y,w,h,r){
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+  }
+  function drawBackground(){
+    const L=current();
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#151e3b");g.addColorStop(.58,"#202c4c");g.addColorStop(1,"#303751");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    // Distant orbital rings and parallax skyline
+    ctx.save();ctx.translate(-camera.x*.16,0);
+    for(let i=0;i<8;i++){
+      const x=85+i*170,y=90+(i%3)*52;
+      ctx.strokeStyle=i%2?"#a58bff0c":"#70eedd13";ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,70+(i%3)*18,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="#dbe6ff12";ctx.fillRect(x-1,y-100,2,200);
+    }
+    for(let i=0;i<17;i++){
+      const x=i*76,y=420+(i%4)*19,h=85+(i*37%120);
+      ctx.fillStyle=i%2?"#7c8eb01a":"#8796b51c";ctx.fillRect(x,y-h,42,h);
+      for(let j=0;j<4;j++){ctx.fillStyle="#91a2ca1c";ctx.fillRect(x+8+j*9,y-h+11,3,7)}
+    }
+    ctx.restore();
+    ctx.strokeStyle="#ffffff0b";ctx.lineWidth=1;
+    for(let y=40;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+    // Ambient motes
+    for(let i=0;i<26;i++){const x=(i*173+time*11)%W,y=(i*83+Math.sin(time*.4+i)*35)%H;ctx.fillStyle="#b9d1ff22";ctx.fillRect(x,y,2,2)}
+    ctx.fillStyle="#172238";ctx.fillRect(0,590,W,60);
+  }
+  function draw(){
+    ctx.save();
+    const j=camera.shake? (Math.random()-.5)*camera.shake:0;
+    ctx.translate(j,j*.5);
+    drawBackground();
+    ctx.save();ctx.translate(-camera.x,0);
+    const L=current();
+    // faint world markers
+    for(let x=0;x<W;x+=100){ctx.fillStyle="#d6e0ff22";ctx.fillRect(x,586,1,7)}
+    L.ground.forEach((p,i)=>drawPlatform(p,i===0?"ground":"goal"));
+    platforms.forEach((p,i)=>drawPlatform(p,"moving",i));
+    L.disappearing.forEach(p=>{
+      const active=(levelTime+p.phase)%p.period<p.period*.72, blink=(levelTime+p.phase)%p.period>p.period*.62;
+      if(active){drawPlatform(p,"vanish");if(blink){ctx.globalAlpha=.5+.4*Math.sin(time*28);ctx.fillStyle="#ffd27a";ctx.fillRect(p.x,p.y-4,p.w,2);ctx.globalAlpha=1}}
+      else {ctx.strokeStyle="#ffd27a35";ctx.setLineDash([6,7]);ctx.strokeRect(p.x,p.y,p.w,p.h);ctx.setLineDash([])}
+    });
+    L.hazards.forEach(h=>{
+      const hx=h.x+Math.sin(levelTime*h.speed+h.phase)*h.range;
+      ctx.fillStyle="#ff668533";rounded(hx-4,h.y-4,h.w+8,h.h+8,8);
+      const hg=ctx.createLinearGradient(hx,h.y,hx,h.y+h.h);hg.addColorStop(0,"#ff9b9b");hg.addColorStop(1,"#ef476f");ctx.fillStyle=hg;rounded(hx,h.y,h.w,h.h,5);
+      ctx.fillStyle="#fff6";ctx.fillRect(hx+8,h.y+5,4,3);ctx.fillRect(hx+h.w-12,h.y+5,4,3);
+    });
+    L.triggers.forEach((t,i)=>{
+      if(i<phase)return;
+      const active=i===phase, pulse=.5+.5*Math.sin(time*4);
+      ctx.save();ctx.translate(t.x,t.y);
+      ctx.globalAlpha=active?.18+.12*pulse:.08;ctx.fillStyle=colors.cyan;ctx.beginPath();ctx.arc(0,0,38+pulse*5,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=active?1:.45;ctx.strokeStyle=colors.cyan;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,22+pulse*3,0,Math.PI*2);ctx.stroke();
+      ctx.rotate(time*.7);ctx.strokeStyle="#d5fff9";ctx.lineWidth=2;ctx.strokeRect(-8,-8,16,16);
+      ctx.fillStyle=colors.cyan;ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();
+      ctx.rotate(-time*.7);ctx.font="10px 'DM Mono'";ctx.textAlign="center";ctx.fillStyle=active?"#cafff4":"#8ca8aa";ctx.fillText(t.label,0,-34);
+      ctx.restore();
+    });
+    // Exit portal
+    const portalX=L.goalX+18,portalY=477;
+    ctx.save();ctx.translate(portalX,portalY);ctx.globalAlpha=.2+.08*Math.sin(time*3);ctx.fillStyle=colors.violet;ctx.beginPath();ctx.ellipse(0,0,34,65,0,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;ctx.strokeStyle=colors.violet;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,19,46,0,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle="#eee6ff";ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,0,10,35,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+    drawPlayer();
+    particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);ctx.globalAlpha=1});
+    ctx.restore();
+    // Camera transition vignette + status ping
+    if(cameraFlash>0){ctx.globalAlpha=cameraFlash*1.25;ctx.strokeStyle=colors.cyan;ctx.lineWidth=7;ctx.strokeRect(4,4,W-8,H-8);ctx.globalAlpha=1}
+    ctx.restore();
+  }
+  function drawPlatform(p,type,index=0){
+    const palette=type==="moving"?["#7564c9","#b09cff","#a58bff"]:type==="vanish"?["#ba8951","#ffd27a","#ffe0a2"]:type==="goal"?["#4caa9b","#76ead5","#9cfff0"]:["#42637c","#85aec4","#9acbda"];
+    ctx.fillStyle=type==="moving"?"#a58bff24":type==="vanish"?"#ffd27a20":type==="goal"?"#67f0dc18":"#78c4d120";
+    rounded(p.x-5,p.y-4,p.w+10,p.h+10,7);
+    const grad=ctx.createLinearGradient(p.x,p.y,p.x,p.y+p.h);grad.addColorStop(0,palette[1]);grad.addColorStop(1,palette[0]);ctx.fillStyle=grad;rounded(p.x,p.y,p.w,p.h,5);
+    ctx.fillStyle=palette[2];rounded(p.x,p.y,p.w,4,3);
+    ctx.fillStyle="#f5f4ff33";for(let x=p.x+12;x<p.x+p.w-5;x+=22)ctx.fillRect(x,p.y+8,5,2);
+    if(type==="moving"&&levelIndex===1){ctx.fillStyle="#f1ecffab";ctx.font="8px 'DM Mono'";ctx.fillText("SHIFT",p.x+8,p.y-7)}
+  }
+  function drawPlayer(){
+    if(!player)return; const x=player.x,y=player.y,w=player.w,h=player.h;
+    if(player.invuln>0&&Math.floor(time*18)%2===0)return;
+    const run=Math.abs(player.vx)>22?Math.sin(anim*16)*2:0;
+    ctx.save();ctx.translate(x+w/2,y+h/2);ctx.scale(player.face,1);
+    // soft shadow
+    ctx.fillStyle="#090d1c55";ctx.beginPath();ctx.ellipse(0,h/2+1,13,4,0,0,Math.PI*2);ctx.fill();
+    ctx.translate(0,run);
+    const body=ctx.createLinearGradient(-12,-18,12,18);body.addColorStop(0,"#f8fffc");body.addColorStop(1,"#7cebd8");
+    ctx.fillStyle=body;rounded(-11,-15,22,25,7);
+    ctx.fillStyle="#344464";rounded(-10,-24,20,16,6);
+    ctx.fillStyle="#b8fff0";rounded(-8,-22,16,3,2);
+    ctx.fillStyle="#10192c";ctx.fillRect(2,-19,3,4);ctx.fillRect(8,-19,2,4);
+    ctx.fillStyle="#fff";ctx.fillRect(3,-19,1,1);
+    ctx.fillStyle="#ffe2c0";rounded(-10,-26,20,8,4);
+    ctx.fillStyle="#fff";ctx.fillRect(4,-23,3,3);
+    ctx.fillStyle="#668ba0";rounded(-10,8,8,8+Math.max(0,run),3);rounded(2,8,8,8-Math.min(0,run),3);
+    ctx.restore();
+  }
+  function loop(now){
+    const dt=Math.min(.033,(now-(loop.last||now))/1000);loop.last=now;time=now/1000;
+    update(dt);draw();
+    requestAnimationFrame(loop);
+  }
+  $("startBtn").addEventListener("click",begin);
+  $("restartBtn").addEventListener("click",restart);
+  $("pauseBtn").addEventListener("click",togglePause);
+  $("touchTrigger").addEventListener("pointerdown",e=>{e.preventDefault();activate()});
+  document.querySelectorAll("[data-key]").forEach(b=>{
+    const k=b.dataset.key;
+    b.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(k);if(k==="Space")jumpQueued=true});
+    ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)));
+  });
+  window.addEventListener("keydown",e=>{
+    if(["Space","ArrowLeft","ArrowRight","ArrowUp"].includes(e.code))e.preventDefault();
+    keys.add(e.code);
+    if((e.code==="Space"||e.code==="ArrowUp")&&!e.repeat)jumpQueued=true;
+    if(e.code==="KeyE")activate();
+    if(e.code==="KeyR")restart();
+    if(e.code==="Escape")togglePause();
+    if((e.code==="Enter"||e.code==="Space")&&state==="menu")begin();
+  });
+  window.addEventListener("keyup",e=>keys.delete(e.code));
+  window.addEventListener("blur",()=>keys.clear());
+  resetLevel(0);draw();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
