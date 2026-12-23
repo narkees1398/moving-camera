@@ -9,7 +9,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const ui = new UIManager(overlay, {
     onPlay: () => {
       ui.clear();
-      game.setState(GameState.PLAYING);
+      game.loadLevel(0);
     },
     onLevelSelect: () => console.log('Level Select'),
     onSettings: () => console.log('Settings'),

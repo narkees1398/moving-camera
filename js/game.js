@@ -2,6 +2,7 @@ import { InputHandler } from './input.js';
 import { Player } from './player.js';
 import { Camera } from './camera.js';
 import { resolvePlayerPlatforms, aabbOverlap } from './collision.js';
+import { LevelManager } from './levelManager.js';
 
 export const GameState = {
   MENU: 'MENU',
@@ -21,6 +22,8 @@ export class Game {
 
     this.camera = new Camera(canvas.width, canvas.height);
     this.player = new Player(80, 380);
+    this.levelManager = new LevelManager();
+    this.currentLevelData = null;
 
     this.platforms = [];
     this.triggers = [];
@@ -59,6 +62,28 @@ export class Game {
 
   setState(newState) {
     this.state = newState;
+  }
+
+  loadLevel(index) {
+    const built = this.levelManager.buildLevel(index);
+    if (!built) return;
+    this.currentLevelIndex = index;
+    this.currentLevelData = built.data;
+    this.platforms = built.platforms;
+    this.triggers = built.triggers;
+    this.hazards = built.hazards;
+    this.collectibles = built.collectibles;
+    this.portal = built.portal;
+    this.spawnPoint = { ...built.data.spawn };
+    this.checkpointState = null;
+    this.crystalsCollected = 0;
+    this.coinsCollected = 0;
+    this.levelTimer = 0;
+    this.deaths = 0;
+    this.camera.reset();
+    this.player.gravityDir = 1;
+    this.player.reset(this.spawnPoint.x, this.spawnPoint.y);
+    this.setState(GameState.PLAYING);
   }
 
   killPlayer() {
@@ -148,6 +173,17 @@ export class Game {
             this.killPlayer();
             break;
           }
+        }
+      }
+
+      // Exit portal
+      if (this.portal && this.portal.checkReached(this.player, this.crystalsCollected)) {
+        this.score += 250;
+        if (this.deaths === 0) this.score += 200;
+        if (this.currentLevelIndex + 1 < this.levelManager.getCount()) {
+          this.loadLevel(this.currentLevelIndex + 1);
+        } else {
+          this.setState(GameState.VICTORY);
         }
       }
     } else if (this.state === GameState.PAUSED) {
