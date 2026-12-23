@@ -1,19 +1,33 @@
-// SHIFTED REALITY - Entry Point
+import { UIManager } from './ui.js';
+
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('ui-overlay');
 
-function init() {
+function drawMenuBackdrop() {
   ctx.fillStyle = '#070913';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = '#00f0ff';
-  ctx.font = 'bold 28px Segoe UI, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('SHIFTED REALITY', canvas.width / 2, canvas.height / 2 - 10);
-
-  ctx.fillStyle = '#8fa3c7';
-  ctx.font = '16px Segoe UI, sans-serif';
-  ctx.fillText('Initializing engine...', canvas.width / 2, canvas.height / 2 + 24);
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
 }
 
-window.addEventListener('DOMContentLoaded', init);
+window.addEventListener('DOMContentLoaded', () => {
+  drawMenuBackdrop();
+  new UIManager(overlay, {
+    onPlay: () => console.log('Play clicked'),
+    onLevelSelect: () => console.log('Level Select clicked'),
+    onSettings: () => console.log('Settings clicked'),
+  });
+});

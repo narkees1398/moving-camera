@@ -1,0 +1,91 @@
+export class UIManager {
+  constructor(overlayEl, callbacks = {}) {
+    this.overlay = overlayEl;
+    this.callbacks = callbacks;
+    this.currentScreen = 'MENU';
+    this.renderMainMenu();
+  }
+
+  clear() {
+    this.overlay.innerHTML = '';
+  }
+
+  renderMainMenu() {
+    this.currentScreen = 'MENU';
+    this.clear();
+    const screen = document.createElement('div');
+    screen.className = 'ui-screen menu-screen';
+    screen.innerHTML = `
+      <div class="menu-card">
+        <div class="game-badge">G0539 // MOVING CAMERA</div>
+        <h1 class="game-title">SHIFTED <span>REALITY</span></h1>
+        <p class="game-subtitle">Manipulate the camera. Reshape the world.</p>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" data-action="play">PLAY</button>
+          <button class="btn" data-action="levels">LEVEL SELECT</button>
+          <button class="btn" data-action="howto">HOW TO PLAY</button>
+          <button class="btn" data-action="settings">SETTINGS</button>
+          <button class="btn" data-action="credits">CREDITS</button>
+        </div>
+      </div>
+    `;
+    this.overlay.appendChild(screen);
+    this.bindMenuActions(screen);
+  }
+
+  renderHowToPlay() {
+    this.currentScreen = 'HOWTO';
+    this.clear();
+    const screen = document.createElement('div');
+    screen.className = 'ui-screen modal-screen';
+    screen.innerHTML = `
+      <div class="panel-card">
+        <h2>HOW TO PLAY</h2>
+        <div class="controls-grid">
+          <div><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></div><div>Move Left / Right</div>
+          <div><kbd>W</kbd> / <kbd>Space</kbd> / <kbd>↑</kbd></div><div>Jump (Hold for higher)</div>
+          <div><kbd>E</kbd></div><div>Activate Camera Trigger</div>
+          <div><kbd>R</kbd></div><div>Restart Level</div>
+          <div><kbd>P</kbd> / <kbd>Esc</kbd></div><div>Pause Game</div>
+        </div>
+        <p class="info-text">
+          Step into glowing <strong>Camera Trigger Zones</strong> and press <kbd>E</kbd> to shift, rotate, or zoom the camera.
+          Camera transformations physically move platforms, open new routes, and alter gravity!
+        </p>
+        <button class="btn btn-primary" data-action="back">BACK TO MENU</button>
+      </div>
+    `;
+    this.overlay.appendChild(screen);
+    screen.querySelector('[data-action="back"]').addEventListener('click', () => this.renderMainMenu());
+  }
+
+  renderCredits() {
+    this.currentScreen = 'CREDITS';
+    this.clear();
+    const screen = document.createElement('div');
+    screen.className = 'ui-screen modal-screen';
+    screen.innerHTML = `
+      <div class="panel-card">
+        <h2>CREDITS</h2>
+        <p class="info-text"><strong>SHIFTED REALITY</strong> — A 2D Moving Camera Puzzle-Platformer.</p>
+        <p class="info-text">Built with HTML5 Canvas, CSS3, and Modular Vanilla JavaScript.</p>
+        <button class="btn btn-primary" data-action="back">BACK TO MENU</button>
+      </div>
+    `;
+    this.overlay.appendChild(screen);
+    screen.querySelector('[data-action="back"]').addEventListener('click', () => this.renderMainMenu());
+  }
+
+  bindMenuActions(container) {
+    container.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'play' && this.callbacks.onPlay) this.callbacks.onPlay();
+        else if (action === 'levels' && this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
+        else if (action === 'howto') this.renderHowToPlay();
+        else if (action === 'settings' && this.callbacks.onSettings) this.callbacks.onSettings();
+        else if (action === 'credits') this.renderCredits();
+      });
+    });
+  }
+}
