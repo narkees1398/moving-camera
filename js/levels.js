@@ -101,4 +101,33 @@ export const LEVELS = [
       { id: 'l3_hid', x: 540, y: 210, type: 'hidden' },
     ],
   },
+  {
+    id: 4,
+    name: 'THE GRAVITY PARADOX',
+    difficulty: 'Medium-Hard',
+    theme: { top: '#14081c', bottom: '#260e38', grid: 'rgba(255, 42, 133, 0.08)' },
+    objective: 'Trigger gravity inversion and camera rotation to navigate the ceiling.',
+    spawn: { x: 50, y: 400 },
+    portal: { x: 860, y: 380, requiredCrystals: 2 },
+    platforms: [
+      { id: 'l4_start', x: 20, y: 460, w: 180, h: 26, type: 'static' },
+      { id: 'l4_ceil1', x: 220, y: 90, w: 260, h: 24, type: 'static' },
+      { id: 'l4_cp1', x: 480, y: 90, w: 140, h: 24, type: 'checkpoint' },
+      { id: 'l4_mid', x: 600, y: 340, w: 120, h: 24, type: 'bounce', bounceForce: 620 },
+      { id: 'l4_end', x: 800, y: 440, w: 140, h: 26, type: 'static' },
+    ],
+    triggers: [
+      { id: 'l4_t1', x: 140, y: 404, action: { camX: 60, camY: -80, rotation: 0.08, gravityDir: -1, label: 'GRAVITY INVERT' } },
+      { id: 'l4_t2', x: 530, y: 118, action: { camX: 140, camY: 20, rotation: 0, gravityDir: 1, label: 'GRAVITY NORMAL' } },
+    ],
+    hazards: [
+      { x: 320, y: 118, w: 22, h: 22, type: 'rotating', moveX: 50, moveY: 0, speed: 3.2 },
+      { x: 240, y: 495, w: 320, h: 16, type: 'spikes' },
+    ],
+    collectibles: [
+      { id: 'l4_cr1', x: 340, y: 140, type: 'crystal' },
+      { id: 'l4_c1', x: 540, y: 150, type: 'coin' },
+      { id: 'l4_cr2', x: 650, y: 240, type: 'crystal' },
+    ],
+  },
 ];
