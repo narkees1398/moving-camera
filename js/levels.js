@@ -130,4 +130,36 @@ export const LEVELS = [
       { id: 'l4_cr2', x: 650, y: 240, type: 'crystal' },
     ],
   },
+  {
+    id: 5,
+    name: 'THE FRACTURED REALITY',
+    difficulty: 'Hard',
+    theme: { top: '#18070d', bottom: '#2d0c18', grid: 'rgba(255, 107, 53, 0.08)' },
+    objective: 'Cross collapsing platforms, dodge timed lasers, and chain camera shifts.',
+    spawn: { x: 40, y: 400 },
+    portal: { x: 870, y: 140, requiredCrystals: 2 },
+    platforms: [
+      { id: 'l5_start', x: 20, y: 460, w: 140, h: 24, type: 'static' },
+      { id: 'l5_col1', x: 190, y: 420, w: 90, h: 20, type: 'collapsing', collapseDelay: 0.65 },
+      { id: 'l5_col2', x: 310, y: 380, w: 90, h: 20, type: 'collapsing', collapseDelay: 0.65 },
+      { id: 'l5_cp', x: 430, y: 340, w: 130, h: 24, type: 'checkpoint' },
+      { id: 'l5_par1', x: 540, y: 280, w: 110, h: 20, type: 'static', cameraParallaxX: 0.5 },
+      { id: 'l5_slide', x: 700, y: 280, w: 100, h: 20, type: 'sliding', targetX: 730, targetY: 200 },
+      { id: 'l5_end', x: 830, y: 200, w: 120, h: 24, type: 'static' },
+    ],
+    triggers: [
+      { id: 'l5_t1', x: 470, y: 284, action: { camX: 110, camY: -50, zoom: 0.9, label: 'FRACTURE SHIFT', targetPlatforms: ['l5_slide'] } },
+    ],
+    hazards: [
+      { x: 270, y: 240, w: 14, h: 140, type: 'laser', laserInterval: 1.6 },
+      { x: 640, y: 160, w: 14, h: 150, type: 'laser', laserInterval: 1.8, phase: 0.8 },
+      { x: 180, y: 500, w: 620, h: 16, type: 'spikes' },
+    ],
+    collectibles: [
+      { id: 'l5_cr1', x: 225, y: 380, type: 'crystal' },
+      { id: 'l5_c1', x: 345, y: 340, type: 'coin' },
+      { id: 'l5_cr2', x: 760, y: 160, type: 'crystal' },
+      { id: 'l5_hid', x: 480, y: 190, type: 'hidden' },
+    ],
+  },
 ];
