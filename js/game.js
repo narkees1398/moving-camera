@@ -3,6 +3,9 @@ import { Player } from './player.js';
 import { Camera } from './camera.js';
 import { resolvePlayerPlatforms, aabbOverlap } from './collision.js';
 import { LevelManager } from './levelManager.js';
+import { AudioManager } from './audio.js';
+import { ParticleSystem } from './particles.js';
+import { loadSave, writeSave } from './storage.js';
 
 export const GameState = {
   MENU: 'MENU',
@@ -24,6 +27,10 @@ export class Game {
     this.player = new Player(80, 380);
     this.levelManager = new LevelManager();
     this.currentLevelData = null;
+    const save = loadSave();
+    this.audio = new AudioManager(save.settings);
+    this.particles = new ParticleSystem();
+    this.particles.enabled = save.settings.particles;
 
     this.platforms = [];
     this.triggers = [];
@@ -62,6 +69,12 @@ export class Game {
 
   setState(newState) {
     this.state = newState;
+  }
+
+  applySettings(settings) {
+    this.audio.volume = settings.masterVolume;
+    this.audio.enabled = settings.sfxEnabled;
+    this.particles.enabled = settings.particles;
   }
 
   loadLevel(index) {
@@ -114,6 +127,15 @@ export class Game {
     if (this.state === GameState.PLAYING) {
       if (this.input.wasPressed('Escape') || this.input.wasPressed('KeyP')) {
         this.setState(GameState.PAUSED);
+        this.ui.renderPauseMenu({
+          onResume: () => { this.ui.clear(); this.setState(GameState.PLAYING); },
+          onRestart: () => { this.ui.clear(); this.loadLevel(this.currentLevelIndex); },
+          onMenu: () => { this.setState(GameState.MENU); this.ui.renderMainMenu(); },
+        });
+        return;
+      }
+      if (this.input.wasPressed('KeyR')) {
+        this.loadLevel(this.currentLevelIndex);
         return;
       }
 
@@ -178,12 +200,28 @@ export class Game {
 
       // Exit portal
       if (this.portal && this.portal.checkReached(this.player, this.crystalsCollected)) {
+        this.audio.playWin();
         this.score += 250;
         if (this.deaths === 0) this.score += 200;
+        const save = loadSave();
+        const lvlId = this.currentLevelData.id;
+        if (!save.completedLevels.includes(lvlId)) save.completedLevels.push(lvlId);
+        save.bestScores[lvlId] = Math.max(save.bestScores[lvlId] || 0, this.score);
+        if (lvlId + 1 > save.unlockedLevel && lvlId + 1 <= this.levelManager.getCount()) {
+          save.unlockedLevel = lvlId + 1;
+        }
+        writeSave(save);
+
         if (this.currentLevelIndex + 1 < this.levelManager.getCount()) {
           this.loadLevel(this.currentLevelIndex + 1);
         } else {
           this.setState(GameState.VICTORY);
+          this.ui.renderVictoryScreen({
+            score: this.score,
+            deaths: this.deaths,
+            onPlayAgain: () => { this.ui.clear(); this.score = 0; this.loadLevel(0); },
+            onMenu: () => { this.setState(GameState.MENU); this.ui.renderMainMenu(); },
+          });
         }
       }
     } else if (this.state === GameState.PAUSED) {
@@ -228,7 +266,24 @@ export class Game {
       this.collectibles.forEach((c) => c.render(this.ctx));
       if (this.portal) this.portal.render(this.ctx, this.crystalsCollected);
       this.player.render(this.ctx);
+      this.particles.render(this.ctx);
       this.camera.restoreTransform(this.ctx);
+
+      // In-game HUD
+      if (this.currentLevelData) {
+        this.ctx.fillStyle = 'rgba(7, 9, 19, 0.72)';
+        this.ctx.fillRect(10, 10, this.canvas.width - 20, 36);
+        this.ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+        this.ctx.strokeRect(10, 10, this.canvas.width - 20, 36);
+        this.ctx.fillStyle = '#e8f1ff';
+        this.ctx.font = 'bold 13px Segoe UI, sans-serif';
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText(
+          `LVL ${this.currentLevelData.id}: ${this.currentLevelData.name}   |   SCORE: ${this.score}   |   CRYSTALS: ${this.crystalsCollected}/${this.portal ? this.portal.requiredCrystals : 0}   |   DEATHS: ${this.deaths}   |   CAM: ${this.camera.stateLabel}`,
+          22,
+          33
+        );
+      }
     }
   }
 }

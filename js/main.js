@@ -1,7 +1,7 @@
 import { UIManager } from './ui.js';
 import { Game } from './game.js';
 import { LEVELS } from './levels.js';
-import { loadSave } from './storage.js';
+import { loadSave, writeSave } from './storage.js';
 
 const canvas = document.getElementById('game-canvas');
 const overlay = document.getElementById('ui-overlay');
@@ -21,7 +21,14 @@ window.addEventListener('DOMContentLoaded', () => {
       ui.clear();
       game.loadLevel(idx);
     },
-    onSettings: () => console.log('Settings'),
+    onSettings: () => {
+      const save = loadSave();
+      ui.renderSettings(save, (updatedSettings) => {
+        save.settings = updatedSettings;
+        writeSave(save);
+        game.applySettings(updatedSettings);
+      });
+    },
   });
 
   game = new Game(canvas, ui);

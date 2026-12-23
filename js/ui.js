@@ -149,6 +149,49 @@ export class UIManager {
     });
   }
 
+  renderPauseMenu({ onResume, onRestart, onMenu }) {
+    this.currentScreen = 'PAUSED';
+    this.clear();
+    const screen = document.createElement('div');
+    screen.className = 'ui-screen modal-screen';
+    screen.innerHTML = `
+      <div class="panel-card">
+        <h2>PAUSED</h2>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" data-action="resume">RESUME</button>
+          <button class="btn" data-action="restart">RESTART LEVEL</button>
+          <button class="btn" data-action="menu">MAIN MENU</button>
+        </div>
+      </div>
+    `;
+    this.overlay.appendChild(screen);
+    screen.querySelector('[data-action="resume"]').addEventListener('click', onResume);
+    screen.querySelector('[data-action="restart"]').addEventListener('click', onRestart);
+    screen.querySelector('[data-action="menu"]').addEventListener('click', onMenu);
+  }
+
+  renderVictoryScreen({ score, deaths, onPlayAgain, onMenu }) {
+    this.currentScreen = 'VICTORY';
+    this.clear();
+    const screen = document.createElement('div');
+    screen.className = 'ui-screen modal-screen';
+    screen.innerHTML = `
+      <div class="panel-card">
+        <div class="game-badge">REALITY RESTORED</div>
+        <h2 class="game-title">VICTORY!</h2>
+        <p class="info-text">You conquered all 6 levels of <strong>SHIFTED REALITY</strong>.</p>
+        <p class="info-text">Final Score: <strong>${score}</strong> • Total Deaths: <strong>${deaths}</strong></p>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" data-action="again">PLAY AGAIN</button>
+          <button class="btn" data-action="menu">MAIN MENU</button>
+        </div>
+      </div>
+    `;
+    this.overlay.appendChild(screen);
+    screen.querySelector('[data-action="again"]').addEventListener('click', onPlayAgain);
+    screen.querySelector('[data-action="menu"]').addEventListener('click', onMenu);
+  }
+
   bindMenuActions(container) {
     container.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
