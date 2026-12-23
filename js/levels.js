@@ -69,4 +69,36 @@ export const LEVELS = [
       { id: 'l2_hid', x: 60, y: 320, type: 'hidden' },
     ],
   },
+  {
+    id: 3,
+    name: 'THE VANISHING WORLD',
+    difficulty: 'Medium',
+    theme: { top: '#041218', bottom: '#0a2630', grid: 'rgba(0, 255, 213, 0.08)' },
+    objective: 'Use Camera Zoom [E] to reveal temporary bridges and cross vanishing platforms.',
+    spawn: { x: 50, y: 400 },
+    portal: { x: 860, y: 200, requiredCrystals: 2 },
+    platforms: [
+      { id: 'l3_start', x: 20, y: 460, w: 160, h: 26, type: 'static' },
+      { id: 'l3_van1', x: 210, y: 420, w: 100, h: 20, type: 'disappearing', duration: 2.2 },
+      { id: 'l3_zoom1', x: 340, y: 380, w: 140, h: 20, type: 'temporary', requiresZoom: 'out' },
+      { id: 'l3_cp', x: 500, y: 340, w: 130, h: 24, type: 'checkpoint' },
+      { id: 'l3_van2', x: 650, y: 300, w: 90, h: 20, type: 'disappearing', duration: 1.8 },
+      { id: 'l3_zoom2', x: 740, y: 260, w: 100, h: 20, type: 'temporary', requiresZoom: 'in' },
+      { id: 'l3_end', x: 830, y: 260, w: 120, h: 26, type: 'static' },
+    ],
+    triggers: [
+      { id: 'l3_t1', x: 110, y: 404, action: { camX: 60, camY: -20, zoom: 0.8, label: 'ZOOM OUT' } },
+      { id: 'l3_t2', x: 550, y: 284, action: { camX: 160, camY: -40, zoom: 1.25, label: 'ZOOM IN' } },
+    ],
+    hazards: [
+      { x: 220, y: 500, w: 500, h: 16, type: 'spikes' },
+      { x: 420, y: 310, w: 20, h: 20, type: 'moving', moveX: 0, moveY: 45, speed: 3 },
+    ],
+    collectibles: [
+      { id: 'l3_c1', x: 250, y: 380, type: 'coin' },
+      { id: 'l3_cr1', x: 400, y: 340, type: 'crystal' },
+      { id: 'l3_cr2', x: 685, y: 255, type: 'crystal' },
+      { id: 'l3_hid', x: 540, y: 210, type: 'hidden' },
+    ],
+  },
 ];
