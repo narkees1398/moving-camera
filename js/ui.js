@@ -114,6 +114,41 @@ export class UIManager {
     screen.querySelector('[data-action="back"]').addEventListener('click', () => this.renderMainMenu());
   }
 
+  renderSettings(saveData, onSaveSettings) {
+    this.currentScreen = 'SETTINGS';
+    this.clear();
+    const s = saveData.settings;
+    const screen = document.createElement('div');
+    screen.className = 'ui-screen modal-screen';
+    screen.innerHTML = `
+      <div class="panel-card">
+        <h2>SETTINGS</h2>
+        <div class="controls-grid">
+          <label for="vol-range">Master Volume</label>
+          <input id="vol-range" type="range" min="0" max="1" step="0.1" value="${s.masterVolume}" />
+          <label for="sfx-toggle">Sound Effects</label>
+          <input id="sfx-toggle" type="checkbox" ${s.sfxEnabled ? 'checked' : ''} />
+          <label for="shake-toggle">Screen Shake</label>
+          <input id="shake-toggle" type="checkbox" ${s.screenShake ? 'checked' : ''} />
+          <label for="part-toggle">Particle Effects</label>
+          <input id="part-toggle" type="checkbox" ${s.particles ? 'checked' : ''} />
+        </div>
+        <button class="btn btn-primary" data-action="save">SAVE & BACK</button>
+      </div>
+    `;
+    this.overlay.appendChild(screen);
+    screen.querySelector('[data-action="save"]').addEventListener('click', () => {
+      const updated = {
+        masterVolume: Number(screen.querySelector('#vol-range').value),
+        sfxEnabled: screen.querySelector('#sfx-toggle').checked,
+        screenShake: screen.querySelector('#shake-toggle').checked,
+        particles: screen.querySelector('#part-toggle').checked,
+      };
+      if (onSaveSettings) onSaveSettings(updated);
+      this.renderMainMenu();
+    });
+  }
+
   bindMenuActions(container) {
     container.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
