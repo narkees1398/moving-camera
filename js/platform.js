@@ -14,6 +14,8 @@ export class Platform {
     // Camera-driven target offsets
     this.targetX = cfg.targetX !== undefined ? cfg.targetX : cfg.x;
     this.targetY = cfg.targetY !== undefined ? cfg.targetY : cfg.y;
+    this.cameraParallaxX = cfg.cameraParallaxX || 0;
+    this.cameraParallaxY = cfg.cameraParallaxY || 0;
     this.cameraActivated = false;
     this.cameraShiftProgress = 0;
 
@@ -58,6 +60,11 @@ export class Platform {
       this.cameraShiftProgress += (targetProgress - this.cameraShiftProgress) * Math.min(1, dt * 6);
       this.x = this.baseX + (this.targetX - this.baseX) * this.cameraShiftProgress;
       this.y = this.baseY + (this.targetY - this.baseY) * this.cameraShiftProgress;
+    }
+
+    if (camera && (this.cameraParallaxX !== 0 || this.cameraParallaxY !== 0)) {
+      this.x = this.baseX + camera.x * this.cameraParallaxX;
+      this.y = this.baseY + camera.y * this.cameraParallaxY;
     }
 
     if (this.type === 'rotating') {
@@ -121,6 +128,21 @@ export class Platform {
       checkpoint: { fill: '#162838', stroke: this.activated ? '#00ff88' : '#ffd166' },
     };
     const style = colors[this.type] || colors.static;
+
+    if (this.type === 'collapsing' && this.collapsing) {
+      ctx.globalAlpha = Math.max(0.25, 1 - this.timer / this.collapseDelay);
+    }
+
+    if (this.type === 'sliding' && (this.targetX !== this.baseX || this.targetY !== this.baseY)) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(184, 41, 255, 0.25)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(this.baseX + this.w / 2, this.baseY + this.h / 2);
+      ctx.lineTo(this.targetX + this.w / 2, this.targetY + this.h / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (this.type === 'rotating' && this.angle !== 0) {
       const cx = this.x + this.w / 2;
