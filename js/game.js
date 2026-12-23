@@ -1,4 +1,5 @@
 import { InputHandler } from './input.js';
+import { Player } from './player.js';
 
 export const GameState = {
   MENU: 'MENU',
@@ -15,6 +16,7 @@ export class Game {
     this.ui = ui;
     this.input = new InputHandler();
     this.state = GameState.MENU;
+    this.player = new Player(100, 300);
     this.lastTime = 0;
     this.bgTime = 0;
     this.rafId = null;
@@ -43,6 +45,13 @@ export class Game {
     if (this.state === GameState.PLAYING) {
       if (this.input.wasPressed('Escape') || this.input.wasPressed('KeyP')) {
         this.setState(GameState.PAUSED);
+      } else {
+        this.player.update(dt, this.input);
+        if (this.player.y + this.player.h > 480) {
+          this.player.y = 480 - this.player.h;
+          this.player.vy = 0;
+          this.player.grounded = true;
+        }
       }
     } else if (this.state === GameState.PAUSED) {
       if (this.input.wasPressed('Escape') || this.input.wasPressed('KeyP')) {
@@ -79,5 +88,8 @@ export class Game {
 
   render() {
     this.renderBackground();
+    if (this.state === GameState.PLAYING || this.state === GameState.PAUSED) {
+      this.player.render(this.ctx);
+    }
   }
 }
