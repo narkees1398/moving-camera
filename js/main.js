@@ -1,5 +1,7 @@
 import { UIManager } from './ui.js';
-import { Game, GameState } from './game.js';
+import { Game } from './game.js';
+import { LEVELS } from './levels.js';
+import { loadSave } from './storage.js';
 
 const canvas = document.getElementById('game-canvas');
 const overlay = document.getElementById('ui-overlay');
@@ -9,9 +11,16 @@ window.addEventListener('DOMContentLoaded', () => {
   const ui = new UIManager(overlay, {
     onPlay: () => {
       ui.clear();
-      game.loadLevel(0);
+      const save = loadSave();
+      game.loadLevel(Math.max(0, save.unlockedLevel - 1));
     },
-    onLevelSelect: () => console.log('Level Select'),
+    onLevelSelect: () => {
+      ui.renderLevelSelect(LEVELS, loadSave());
+    },
+    onSelectLevel: (idx) => {
+      ui.clear();
+      game.loadLevel(idx);
+    },
     onSettings: () => console.log('Settings'),
   });
 

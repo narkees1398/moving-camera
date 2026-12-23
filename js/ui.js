@@ -76,6 +76,44 @@ export class UIManager {
     screen.querySelector('[data-action="back"]').addEventListener('click', () => this.renderMainMenu());
   }
 
+  renderLevelSelect(levels, saveData) {
+    this.currentScreen = 'LEVEL_SELECT';
+    this.clear();
+    const screen = document.createElement('div');
+    screen.className = 'ui-screen modal-screen';
+    const cardsHtml = levels
+      .map((lvl, idx) => {
+        const unlocked = lvl.id <= saveData.unlockedLevel;
+        const completed = saveData.completedLevels.includes(lvl.id);
+        const best = saveData.bestScores[lvl.id] || 0;
+        return `
+          <button class="level-card ${unlocked ? '' : 'locked'}" data-level="${idx}" ${unlocked ? '' : 'disabled'}>
+            <div class="lvl-num">LEVEL ${lvl.id}</div>
+            <div class="lvl-name">${lvl.name}</div>
+            <div class="lvl-meta">${lvl.difficulty} • ${completed ? '✓ Cleared' : unlocked ? 'Unlocked' : '🔒 Locked'}</div>
+            <div class="lvl-score">Best: ${best}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    screen.innerHTML = `
+      <div class="panel-card wide-card">
+        <h2>SELECT LEVEL</h2>
+        <div class="levels-grid">${cardsHtml}</div>
+        <button class="btn" data-action="back">BACK TO MENU</button>
+      </div>
+    `;
+    this.overlay.appendChild(screen);
+    screen.querySelectorAll('.level-card:not(.locked)').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.level);
+        if (this.callbacks.onSelectLevel) this.callbacks.onSelectLevel(idx);
+      });
+    });
+    screen.querySelector('[data-action="back"]').addEventListener('click', () => this.renderMainMenu());
+  }
+
   bindMenuActions(container) {
     container.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
