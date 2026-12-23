@@ -162,4 +162,38 @@ export const LEVELS = [
       { id: 'l5_hid', x: 480, y: 190, type: 'hidden' },
     ],
   },
+  {
+    id: 6,
+    name: 'THE FINAL SHIFT',
+    difficulty: 'Very Hard',
+    theme: { top: '#090314', bottom: '#20063b', grid: 'rgba(0, 240, 255, 0.1)' },
+    objective: 'Master all camera transformations and collect 3 crystals to escape the Reality Core.',
+    spawn: { x: 40, y: 420 },
+    portal: { x: 870, y: 90, requiredCrystals: 3 },
+    platforms: [
+      { id: 'l6_start', x: 20, y: 480, w: 130, h: 24, type: 'static' },
+      { id: 'l6_rot1', x: 180, y: 430, w: 110, h: 20, type: 'rotating', targetAngle: -0.28 },
+      { id: 'l6_col1', x: 320, y: 370, w: 90, h: 20, type: 'collapsing', collapseDelay: 0.6 },
+      { id: 'l6_cp1', x: 440, y: 320, w: 120, h: 24, type: 'checkpoint' },
+      { id: 'l6_van1', x: 590, y: 270, w: 90, h: 20, type: 'disappearing', duration: 1.7 },
+      { id: 'l6_bounce', x: 700, y: 320, w: 80, h: 20, type: 'bounce', bounceForce: 640 },
+      { id: 'l6_slide', x: 760, y: 210, w: 90, h: 20, type: 'sliding', targetX: 790, targetY: 150 },
+      { id: 'l6_end', x: 840, y: 150, w: 110, h: 24, type: 'static' },
+    ],
+    triggers: [
+      { id: 'l6_t1', x: 90, y: 424, action: { camX: 50, camY: -30, label: 'CORE SHIFT 1', targetPlatforms: ['l6_rot1'] } },
+      { id: 'l6_t2', x: 480, y: 264, action: { camX: 140, camY: -90, zoom: 0.92, rotation: 0.04, label: 'CORE SHIFT 2', targetPlatforms: ['l6_slide'] } },
+    ],
+    hazards: [
+      { x: 290, y: 240, w: 14, h: 140, type: 'laser', laserInterval: 1.5 },
+      { x: 640, y: 130, w: 14, h: 150, type: 'laser', laserInterval: 1.5, phase: 0.75 },
+      { x: 160, y: 510, w: 680, h: 16, type: 'spikes' },
+    ],
+    collectibles: [
+      { id: 'l6_cr1', x: 225, y: 380, type: 'crystal' },
+      { id: 'l6_cr2', x: 625, y: 225, type: 'crystal' },
+      { id: 'l6_cr3', x: 795, y: 110, type: 'crystal' },
+      { id: 'l6_hid', x: 490, y: 180, type: 'hidden' },
+    ],
+  },
 ];
