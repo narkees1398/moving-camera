@@ -37,4 +37,36 @@ export const LEVELS = [
       { id: 'l1_cr1', x: 705, y: 210, type: 'crystal' },
     ],
   },
+  {
+    id: 2,
+    name: 'THE ROTATING DIMENSION',
+    difficulty: 'Easy-Medium',
+    theme: { top: '#0b0818', bottom: '#1b1136', grid: 'rgba(184, 41, 255, 0.08)' },
+    objective: 'Use rotating platforms and vertical camera shifts to collect 2 crystals.',
+    spawn: { x: 50, y: 420 },
+    portal: { x: 850, y: 90, requiredCrystals: 2 },
+    platforms: [
+      { id: 'l2_p1', x: 20, y: 480, w: 180, h: 26, type: 'static' },
+      { id: 'l2_rot1', x: 230, y: 420, w: 120, h: 22, type: 'rotating', targetAngle: -0.35 },
+      { id: 'l2_cp', x: 390, y: 350, w: 150, h: 24, type: 'checkpoint' },
+      { id: 'l2_v1', x: 580, y: 350, w: 120, h: 22, type: 'sliding', targetX: 580, targetY: 220 },
+      { id: 'l2_rot2', x: 720, y: 180, w: 110, h: 22, type: 'rotating', targetAngle: 0.25 },
+      { id: 'l2_end', x: 820, y: 150, w: 120, h: 24, type: 'static' },
+    ],
+    triggers: [
+      { id: 'l2_t1', x: 130, y: 424, action: { camX: 40, camY: -30, label: 'ROTATE LAB', targetPlatforms: ['l2_rot1'] } },
+      { id: 'l2_t2', x: 450, y: 294, action: { camX: 90, camY: -90, label: 'VERTICAL UP', targetPlatforms: ['l2_v1'] } },
+      { id: 'l2_t3', x: 620, y: 164, action: { camX: 120, camY: -110, label: 'ALIGN EXIT', targetPlatforms: ['l2_rot2'] } },
+    ],
+    hazards: [
+      { x: 280, y: 380, w: 22, h: 22, type: 'moving', moveX: 60, moveY: 0, speed: 2.5 },
+      { x: 500, y: 495, w: 140, h: 16, type: 'spikes' },
+    ],
+    collectibles: [
+      { id: 'l2_c1', x: 280, y: 350, type: 'coin' },
+      { id: 'l2_cr1', x: 430, y: 300, type: 'crystal' },
+      { id: 'l2_cr2', x: 630, y: 140, type: 'crystal' },
+      { id: 'l2_hid', x: 60, y: 320, type: 'hidden' },
+    ],
+  },
 ];
