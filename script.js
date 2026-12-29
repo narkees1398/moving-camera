@@ -12,12 +12,21 @@ const CANVAS_CONFIG = {
   dpr: 1,
 };
 
+const WORLD_CONFIG = {
+  width: 2400,
+  height: CANVAS_CONFIG.height,
+  groundY: CANVAS_CONFIG.height - 60,
+  startPoint: { x: 60, y: CANVAS_CONFIG.height - 60 },
+};
+
 const gameState = {
   isRunning: false,
   elapsedTime: 0,
   lastTimestamp: 0,
   rafId: null,
   score: 0,
+  currentLevel: 1,
+  levelScoreBreakdown: null,
   camera: { x: 0, y: 0 },
   respawnPoint: { x: 60, y: 400 },
   levelComplete: false,
@@ -98,13 +107,29 @@ function checkExitPortal() {
   if (entered) {
     exitPortal.activated = true;
     gameState.levelComplete = true;
-    gameState.score += 500;
+
+    // Calculate level completion score breakdown
+    const baseBonus = 500;
+    const timeBonus = Math.max(0, Math.round(300 - gameState.elapsedTime * 5));
+    const checkpointBonus = checkpoints.filter((cp) => cp.active).length * 100;
+    const totalLevelScore = baseBonus + timeBonus + checkpointBonus;
+
+    gameState.score += totalLevelScore;
+    gameState.levelScoreBreakdown = {
+      baseBonus,
+      timeBonus,
+      checkpointBonus,
+      totalLevelScore,
+    };
+
     gameState.isRunning = false;
     if (gameState.rafId !== null) {
       cancelAnimationFrame(gameState.rafId);
       gameState.rafId = null;
     }
-    if (startBtn) startBtn.textContent = "Complete";
+    if (startBtn) {
+      startBtn.textContent = gameState.currentLevel === 1 ? "Next Level" : "Play Again";
+    }
   }
 }
 
@@ -209,13 +234,6 @@ function checkCheckpointsAndHazards() {
     }
   }
 }
-
-const WORLD_CONFIG = {
-  width: 2400,
-  height: CANVAS_CONFIG.height,
-  groundY: CANVAS_CONFIG.height - 60,
-  startPoint: { x: 60, y: CANVAS_CONFIG.height - 60 },
-};
 
 function drawBackground(context) {
   const { width, height } = CANVAS_CONFIG;
@@ -894,17 +912,43 @@ function render() {
     ctx.textBaseline = "middle";
     ctx.fillText("Level 1 Complete!", width / 2, height / 2 - 22);
 
+  // Level Complete overlay with score breakdown
+  if (gameState.levelComplete) {
+    ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "#34d399";
+    ctx.font = "700 32px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`Level ${gameState.currentLevel} Complete!`, width / 2, height / 2 - 58);
+
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "500 16px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      `Time: ${gameState.elapsedTime.toFixed(1)}s  ·  Score: ${gameState.score}`,
+      `Time: ${gameState.elapsedTime.toFixed(1)}s  ·  Total Score: ${gameState.score}`,
       width / 2,
-      height / 2 + 16
+      height / 2 - 22
     );
 
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "400 13px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Click Reset to play again", width / 2, height / 2 + 46);
+    if (gameState.levelScoreBreakdown) {
+      const { baseBonus, timeBonus, checkpointBonus } = gameState.levelScoreBreakdown;
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "400 14px system-ui, -apple-system, sans-serif";
+      ctx.fillText(
+        `Base +${baseBonus}  ·  Time Bonus +${timeBonus}  ·  Checkpoints +${checkpointBonus}`,
+        width / 2,
+        height / 2 + 12
+      );
+    }
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "600 14px system-ui, -apple-system, sans-serif";
+    const nextPrompt =
+      gameState.currentLevel === 1
+        ? "Click Next Level to enter Level 2"
+        : "Click Play Again or Reset to restart";
+    ctx.fillText(nextPrompt, width / 2, height / 2 + 48);
   }
 
   // Sync HUD
@@ -931,7 +975,45 @@ function gameLoop(timestamp) {
   gameState.rafId = requestAnimationFrame(gameLoop);
 }
 
+function loadLevel2() {
+  gameState.currentLevel = 2;
+  gameState.elapsedTime = 0;
+  gameState.lastTimestamp = 0;
+  gameState.levelComplete = false;
+  gameState.levelScoreBreakdown = null;
+  exitPortal.activated = false;
+
+  gameState.respawnPoint = {
+    x: WORLD_CONFIG.startPoint.x,
+    y: WORLD_CONFIG.groundY - player.height,
+  };
+  for (const cp of checkpoints) {
+    cp.active = false;
+  }
+
+  // Slightly faster camera & player feel for Level 2
+  player.speed = 290;
+  camera.reset();
+  resetPlatforms();
+  gameState.camera.x = 0;
+  gameState.camera.y = 0;
+  player.reset();
+
+  gameState.isRunning = true;
+  if (startBtn) startBtn.textContent = "Pause";
+  gameState.rafId = requestAnimationFrame(gameLoop);
+}
+
 function startGame() {
+  if (gameState.levelComplete) {
+    if (gameState.currentLevel === 1) {
+      loadLevel2();
+    } else {
+      resetGame();
+    }
+    return;
+  }
+
   if (gameState.isRunning) {
     // Pause
     gameState.isRunning = false;
@@ -960,8 +1042,11 @@ function resetGame() {
   gameState.elapsedTime = 0;
   gameState.lastTimestamp = 0;
   gameState.score = 0;
+  gameState.currentLevel = 1;
+  gameState.levelScoreBreakdown = null;
   gameState.levelComplete = false;
   exitPortal.activated = false;
+  player.speed = 260;
   gameState.respawnPoint = {
     x: WORLD_CONFIG.startPoint.x,
     y: WORLD_CONFIG.groundY - player.height,
