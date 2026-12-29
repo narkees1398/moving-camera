@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moving Camera Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="gameContainer">
+    <header class="game-header">
+      <h1>Moving Camera</h1>
+      <div id="hud">
+        <span id="score">Score: 0</span>
+        <span id="position">Camera: (0, 0)</span>
+      </div>
+    </header>
+
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="800" height="500"></canvas>
+    </div>
+
+    <footer class="game-footer">
+      <p>Use <strong>Arrow Keys</strong> or <strong>WASD</strong> to move</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
