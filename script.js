@@ -209,7 +209,8 @@ function resetPlatforms() {
 const cameraTriggerZones = [
   {
     id: "overview",
-    label: "Overview Pan",
+    label: "1. Overview Pan",
+    hint: "Camera panned ahead — watch the platforms shift!",
     x: 620,
     y: 120,
     width: 140,
@@ -220,7 +221,8 @@ const cameraTriggerZones = [
   },
   {
     id: "mid-lookahead",
-    label: "Mid Lookahead",
+    label: "2. Mid Lookahead",
+    hint: "Zone active — a new path opened above!",
     x: 1320,
     y: 120,
     width: 150,
@@ -231,7 +233,8 @@ const cameraTriggerZones = [
   },
   {
     id: "finish-vista",
-    label: "Finish Vista",
+    label: "3. Finish Vista",
+    hint: "Final vista — ride the shifted path to the end!",
     x: 1920,
     y: 120,
     width: 160,
@@ -654,6 +657,29 @@ function render() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(label, 22, 26);
+
+  // Tutorial hint banner when inside a camera challenge trigger zone
+  if (camera.activeZone && camera.activeZone.hint) {
+    ctx.font = "600 14px system-ui, -apple-system, sans-serif";
+    const hintText = camera.activeZone.hint;
+    const hintWidth = ctx.measureText(hintText).width + 32;
+    const hintX = (width - hintWidth) / 2;
+    const hintY = height - 44;
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.beginPath();
+    ctx.roundRect(hintX, hintY, hintWidth, 30, 8);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.6)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fde047";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(hintText, width / 2, hintY + 15);
+  }
 
   // Sync HUD
   if (scoreEl) scoreEl.textContent = `Score: ${gameState.score}`;
