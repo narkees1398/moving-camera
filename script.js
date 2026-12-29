@@ -20,7 +20,93 @@ const gameState = {
   score: 0,
   camera: { x: 0, y: 0 },
   respawnPoint: { x: 60, y: 400 },
+  levelComplete: false,
 };
+
+const exitPortal = {
+  x: 2280,
+  y: WORLD_CONFIG.groundY - 82,
+  width: 52,
+  height: 82,
+  activated: false,
+};
+
+function drawExitPortal(context) {
+  const cx = exitPortal.x + exitPortal.width / 2;
+  const cy = exitPortal.y + exitPortal.height / 2;
+  const pulse = Math.sin(gameState.elapsedTime * 4) * 3;
+
+  context.save();
+
+  // Outer glow
+  context.shadowColor = exitPortal.activated
+    ? "rgba(52, 211, 153, 0.9)"
+    : "rgba(167, 139, 250, 0.75)";
+  context.shadowBlur = exitPortal.activated ? 28 : 18;
+
+  // Outer ring
+  context.strokeStyle = exitPortal.activated ? "#34d399" : "#a78bfa";
+  context.lineWidth = 5;
+  context.beginPath();
+  context.ellipse(
+    cx,
+    cy,
+    exitPortal.width / 2 + pulse * 0.4,
+    exitPortal.height / 2 + pulse * 0.4,
+    0,
+    0,
+    Math.PI * 2
+  );
+  context.stroke();
+
+  // Inner core
+  const grad = context.createRadialGradient(cx, cy, 4, cx, cy, exitPortal.height / 2);
+  if (exitPortal.activated) {
+    grad.addColorStop(0, "rgba(209, 250, 229, 0.95)");
+    grad.addColorStop(0.6, "rgba(16, 185, 129, 0.75)");
+    grad.addColorStop(1, "rgba(6, 78, 59, 0.2)");
+  } else {
+    grad.addColorStop(0, "rgba(237, 233, 254, 0.85)");
+    grad.addColorStop(0.6, "rgba(139, 92, 246, 0.55)");
+    grad.addColorStop(1, "rgba(46, 16, 101, 0.15)");
+  }
+  context.fillStyle = grad;
+  context.beginPath();
+  context.ellipse(cx, cy, exitPortal.width / 2 - 4, exitPortal.height / 2 - 4, 0, 0, Math.PI * 2);
+  context.fill();
+
+  // Label
+  context.shadowBlur = 0;
+  context.fillStyle = exitPortal.activated ? "#6ee7b7" : "#ddd6fe";
+  context.font = "700 11px system-ui, -apple-system, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "bottom";
+  context.fillText(exitPortal.activated ? "CLEAR!" : "EXIT", cx, exitPortal.y - 8);
+
+  context.restore();
+}
+
+function checkExitPortal() {
+  if (exitPortal.activated) return;
+
+  const entered =
+    player.x + player.width > exitPortal.x + 8 &&
+    player.x < exitPortal.x + exitPortal.width - 8 &&
+    player.y + player.height > exitPortal.y + 8 &&
+    player.y < exitPortal.y + exitPortal.height;
+
+  if (entered) {
+    exitPortal.activated = true;
+    gameState.levelComplete = true;
+    gameState.score += 500;
+    gameState.isRunning = false;
+    if (gameState.rafId !== null) {
+      cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    if (startBtn) startBtn.textContent = "Complete";
+  }
+}
 
 const checkpoints = [
   { id: "cp1", x: 780, y: WORLD_CONFIG.groundY, active: false },
@@ -693,6 +779,9 @@ function update(dt) {
   // Checkpoints and low-risk hazards
   checkCheckpointsAndHazards();
 
+  // Exit portal check
+  checkExitPortal();
+
   // Update camera to follow player within world bounds
   camera.follow(player, dt);
   gameState.camera.x = camera.x;
@@ -742,6 +831,9 @@ function render() {
   drawCheckpoints(ctx);
   drawHazards(ctx);
 
+  // Draw Level 1 exit portal
+  drawExitPortal(ctx);
+
   // Draw camera trigger zones
   drawTriggerZones(ctx);
 
@@ -789,6 +881,30 @@ function render() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(hintText, width / 2, hintY + 15);
+  }
+
+  // Level 1 Complete overlay
+  if (gameState.levelComplete) {
+    ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "#34d399";
+    ctx.font = "700 32px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Level 1 Complete!", width / 2, height / 2 - 22);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "500 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(
+      `Time: ${gameState.elapsedTime.toFixed(1)}s  ·  Score: ${gameState.score}`,
+      width / 2,
+      height / 2 + 16
+    );
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "400 13px system-ui, -apple-system, sans-serif";
+    ctx.fillText("Click Reset to play again", width / 2, height / 2 + 46);
   }
 
   // Sync HUD
@@ -844,6 +960,8 @@ function resetGame() {
   gameState.elapsedTime = 0;
   gameState.lastTimestamp = 0;
   gameState.score = 0;
+  gameState.levelComplete = false;
+  exitPortal.activated = false;
   gameState.respawnPoint = {
     x: WORLD_CONFIG.startPoint.x,
     y: WORLD_CONFIG.groundY - player.height,
