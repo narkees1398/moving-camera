@@ -1,11 +1,24 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+const startBtn = document.getElementById("startBtn");
+const resetBtn = document.getElementById("resetBtn");
+const scoreEl = document.getElementById("score");
+const positionEl = document.getElementById("position");
 
 const CANVAS_CONFIG = {
   width: 800,
   height: 500,
   aspectRatio: 800 / 500,
   dpr: 1,
+};
+
+const gameState = {
+  isRunning: false,
+  elapsedTime: 0,
+  lastTimestamp: 0,
+  rafId: null,
+  score: 0,
+  camera: { x: 0, y: 0 },
 };
 
 function configureCanvas() {
@@ -17,22 +30,23 @@ function configureCanvas() {
 
   CANVAS_CONFIG.dpr = dpr;
 
-  // CSS display size
   canvas.style.width = `${displayWidth}px`;
   canvas.style.height = `${displayHeight}px`;
 
-  // Internal drawing buffer size scaled by DPR for crisp rendering
   canvas.width = Math.round(CANVAS_CONFIG.width * dpr);
   canvas.height = Math.round(CANVAS_CONFIG.height * dpr);
 
-  // Reset and scale context so drawing uses logical 800x500 coordinates
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function renderInitialFrame() {
+function update(dt) {
+  gameState.elapsedTime += dt;
+}
+
+function render() {
   const { width, height } = CANVAS_CONFIG;
 
-  // Background
+  // Clear background
   ctx.fillStyle = "#0b1220";
   ctx.fillRect(0, 0, width, height);
 
@@ -51,21 +65,88 @@ function renderInitialFrame() {
   }
   ctx.stroke();
 
-  // Center indicator text
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "16px system-ui, -apple-system, sans-serif";
+  // Status text
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Canvas ready (${width} × ${height})`, width / 2, height / 2);
+  const status = gameState.isRunning ? "Running" : "Paused";
+  ctx.fillText(
+    `${status} — ${gameState.elapsedTime.toFixed(1)}s`,
+    width / 2,
+    height / 2
+  );
+
+  // Sync HUD
+  if (scoreEl) scoreEl.textContent = `Score: ${gameState.score}`;
+  if (positionEl) {
+    positionEl.textContent = `Camera: (${Math.round(gameState.camera.x)}, ${Math.round(gameState.camera.y)})`;
+  }
+}
+
+function gameLoop(timestamp) {
+  if (!gameState.isRunning) return;
+
+  if (!gameState.lastTimestamp) {
+    gameState.lastTimestamp = timestamp;
+  }
+
+  // Delta time in seconds, clamped to prevent jumps after tab switch
+  const dt = Math.min((timestamp - gameState.lastTimestamp) / 1000, 0.05);
+  gameState.lastTimestamp = timestamp;
+
+  update(dt);
+  render();
+
+  gameState.rafId = requestAnimationFrame(gameLoop);
+}
+
+function startGame() {
+  if (gameState.isRunning) {
+    // Pause
+    gameState.isRunning = false;
+    if (gameState.rafId !== null) {
+      cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    if (startBtn) startBtn.textContent = "Resume";
+    render();
+    return;
+  }
+
+  gameState.isRunning = true;
+  gameState.lastTimestamp = 0;
+  if (startBtn) startBtn.textContent = "Pause";
+  gameState.rafId = requestAnimationFrame(gameLoop);
+}
+
+function resetGame() {
+  gameState.isRunning = false;
+  if (gameState.rafId !== null) {
+    cancelAnimationFrame(gameState.rafId);
+    gameState.rafId = null;
+  }
+
+  gameState.elapsedTime = 0;
+  gameState.lastTimestamp = 0;
+  gameState.score = 0;
+  gameState.camera.x = 0;
+  gameState.camera.y = 0;
+
+  if (startBtn) startBtn.textContent = "Start";
+  render();
 }
 
 function init() {
   configureCanvas();
-  renderInitialFrame();
+  render();
+
+  if (startBtn) startBtn.addEventListener("click", startGame);
+  if (resetBtn) resetBtn.addEventListener("click", resetGame);
 
   window.addEventListener("resize", () => {
     configureCanvas();
-    renderInitialFrame();
+    render();
   });
 }
 
