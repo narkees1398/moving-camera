@@ -94,8 +94,40 @@ function configureCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+const keys = {
+  left: false,
+  right: false,
+};
+
+function handleKeyChange(event, isPressed) {
+  switch (event.code) {
+    case "ArrowLeft":
+    case "KeyA":
+      keys.left = isPressed;
+      if (isPressed && event.code === "ArrowLeft") event.preventDefault();
+      break;
+    case "ArrowRight":
+    case "KeyD":
+      keys.right = isPressed;
+      if (isPressed && event.code === "ArrowRight") event.preventDefault();
+      break;
+  }
+}
+
 function update(dt) {
   gameState.elapsedTime += dt;
+
+  // Horizontal player movement
+  let moveX = 0;
+  if (keys.left) moveX -= 1;
+  if (keys.right) moveX += 1;
+
+  if (moveX !== 0) {
+    player.x += moveX * player.speed * dt;
+    // Clamp player within the visible canvas bounds
+    const maxX = CANVAS_CONFIG.width - player.width;
+    player.x = Math.max(0, Math.min(maxX, player.x));
+  }
 }
 
 function render() {
@@ -202,6 +234,13 @@ function init() {
 
   if (startBtn) startBtn.addEventListener("click", startGame);
   if (resetBtn) resetBtn.addEventListener("click", resetGame);
+
+  window.addEventListener("keydown", (event) => handleKeyChange(event, true));
+  window.addEventListener("keyup", (event) => handleKeyChange(event, false));
+  window.addEventListener("blur", () => {
+    keys.left = false;
+    keys.right = false;
+  });
 
   window.addEventListener("resize", () => {
     configureCanvas();
