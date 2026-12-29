@@ -3,6 +3,7 @@ const ctx = canvas.getContext("2d");
 const startBtn = document.getElementById("startBtn");
 const resetBtn = document.getElementById("resetBtn");
 const scoreEl = document.getElementById("score");
+const timerEl = document.getElementById("timer");
 const positionEl = document.getElementById("position");
 
 const CANVAS_CONFIG = {
@@ -22,6 +23,9 @@ const WORLD_CONFIG = {
 const gameState = {
   isRunning: false,
   elapsedTime: 0,
+  timeLimit: 90,
+  timeRemaining: 90,
+  timeUp: false,
   lastTimestamp: 0,
   rafId: null,
   score: 0,
@@ -788,6 +792,19 @@ function handleKeyChange(event, isPressed) {
 function update(dt) {
   gameState.elapsedTime += dt;
 
+  // Countdown timer update
+  gameState.timeRemaining = Math.max(0, gameState.timeRemaining - dt);
+  if (gameState.timeRemaining <= 0 && !gameState.levelComplete) {
+    gameState.timeUp = true;
+    gameState.isRunning = false;
+    if (gameState.rafId !== null) {
+      cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    if (startBtn) startBtn.textContent = "Retry";
+    return;
+  }
+
   // Horizontal player movement
   let moveX = 0;
   if (keys.left) moveX -= 1;
@@ -999,8 +1016,46 @@ function render() {
     ctx.fillText(nextPrompt, width / 2, height / 2 + 48);
   }
 
+  // Time's Up overlay
+  if (gameState.timeUp) {
+    ctx.fillStyle = "rgba(2, 6, 23, 0.8)";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "#f43f5e";
+    ctx.font = "700 34px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Time's Up!", width / 2, height / 2 - 24);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "500 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(
+      `Level ${gameState.currentLevel}  ·  Score: ${gameState.score}`,
+      width / 2,
+      height / 2 + 14
+    );
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "600 14px system-ui, -apple-system, sans-serif";
+    ctx.fillText("Click Retry or Reset to try again", width / 2, height / 2 + 48);
+  }
+
   // Sync HUD
   if (scoreEl) scoreEl.textContent = `Score: ${gameState.score}`;
+  if (timerEl) {
+    const secs = Math.ceil(gameState.timeRemaining);
+    timerEl.textContent = `Time: ${secs}s`;
+    if (secs <= 10) {
+      timerEl.style.color = "#fb7185";
+      timerEl.style.borderColor = "rgba(244, 63, 94, 0.6)";
+    } else if (secs <= 20) {
+      timerEl.style.color = "#fde047";
+      timerEl.style.borderColor = "rgba(250, 204, 21, 0.5)";
+    } else {
+      timerEl.style.color = "#e2e8f0";
+      timerEl.style.borderColor = "rgba(148, 163, 184, 0.2)";
+    }
+  }
   if (positionEl) {
     positionEl.textContent = `Camera: (${Math.round(gameState.camera.x)}, ${Math.round(gameState.camera.y)})`;
   }
@@ -1165,6 +1220,9 @@ function loadLevel2() {
   gameState.currentLevel = 2;
   applyLevelEnvironment(2);
   gameState.elapsedTime = 0;
+  gameState.timeLimit = 75;
+  gameState.timeRemaining = 75;
+  gameState.timeUp = false;
   gameState.lastTimestamp = 0;
   gameState.levelComplete = false;
   gameState.levelScoreBreakdown = null;
@@ -1192,6 +1250,15 @@ function loadLevel2() {
 }
 
 function startGame() {
+  if (gameState.timeUp) {
+    if (gameState.currentLevel === 2) {
+      loadLevel2();
+    } else {
+      resetGame();
+    }
+    return;
+  }
+
   if (gameState.levelComplete) {
     if (gameState.currentLevel === 1) {
       loadLevel2();
@@ -1227,6 +1294,9 @@ function resetGame() {
   }
 
   gameState.elapsedTime = 0;
+  gameState.timeLimit = 90;
+  gameState.timeRemaining = 90;
+  gameState.timeUp = false;
   gameState.lastTimestamp = 0;
   gameState.score = 0;
   gameState.currentLevel = 1;
