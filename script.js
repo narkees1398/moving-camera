@@ -25,7 +25,97 @@ const WORLD_CONFIG = {
   width: 2400,
   height: CANVAS_CONFIG.height,
   groundY: CANVAS_CONFIG.height - 60,
+  startPoint: { x: 60, y: CANVAS_CONFIG.height - 60 },
 };
+
+function drawBackground(context) {
+  const { width, height } = CANVAS_CONFIG;
+
+  // Sky gradient
+  const sky = context.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, "#0b132b");
+  sky.addColorStop(0.65, "#111c36");
+  sky.addColorStop(1, "#1b2a4a");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, width, height);
+
+  // Distant parallax stars
+  context.fillStyle = "rgba(226, 232, 240, 0.35)";
+  const starParallax = camera.x * 0.1;
+  for (let i = 0; i < 36; i++) {
+    const sx = ((i * 97 - starParallax) % width + width) % width;
+    const sy = (i * 53) % (WORLD_CONFIG.groundY - 110) + 18;
+    const r = (i % 3) === 0 ? 1.8 : 1.1;
+    context.beginPath();
+    context.arc(sx, sy, r, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  // Soft far hills (slow parallax)
+  const hillOffset = -(camera.x * 0.25);
+  context.fillStyle = "#162442";
+  context.beginPath();
+  context.moveTo(0, WORLD_CONFIG.groundY);
+  for (let x = -200; x <= width + 240; x += 120) {
+    const h = 75 + Math.sin((x - hillOffset) * 0.008) * 38;
+    context.lineTo(x, WORLD_CONFIG.groundY - h);
+  }
+  context.lineTo(width, WORLD_CONFIG.groundY);
+  context.closePath();
+  context.fill();
+
+  // Closer hills (medium parallax)
+  const nearOffset = -(camera.x * 0.45);
+  context.fillStyle = "#1b2e52";
+  context.beginPath();
+  context.moveTo(0, WORLD_CONFIG.groundY);
+  for (let x = -200; x <= width + 240; x += 100) {
+    const h = 38 + Math.sin((x - nearOffset) * 0.012 + 1.5) * 22;
+    context.lineTo(x, WORLD_CONFIG.groundY - h);
+  }
+  context.lineTo(width, WORLD_CONFIG.groundY);
+  context.closePath();
+  context.fill();
+}
+
+function drawStartPoint(context) {
+  const { x, y } = WORLD_CONFIG.startPoint;
+  const poleTop = y - 78;
+
+  context.save();
+
+  // Spawn pad
+  context.fillStyle = "#34d399";
+  context.beginPath();
+  context.roundRect(x - 16, y - 5, 72, 6, 3);
+  context.fill();
+
+  // Flag pole
+  context.strokeStyle = "#cbd5e1";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(x, y - 4);
+  context.lineTo(x, poleTop);
+  context.stroke();
+
+  // Banner flag
+  context.fillStyle = "#10b981";
+  context.beginPath();
+  context.moveTo(x, poleTop);
+  context.lineTo(x + 42, poleTop + 13);
+  context.lineTo(x, poleTop + 26);
+  context.closePath();
+  context.fill();
+
+  // Label
+  context.fillStyle = "#a7f3d0";
+  context.font = "700 11px system-ui, -apple-system, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "bottom";
+  context.fillText("START", x + 20, poleTop - 6);
+
+  context.restore();
+}
 
 const platforms = [
   // Starting area
@@ -330,7 +420,7 @@ function drawPlatforms(context) {
 }
 
 const player = {
-  x: CANVAS_CONFIG.width / 2 - 20,
+  x: WORLD_CONFIG.startPoint.x,
   y: WORLD_CONFIG.groundY - 40,
   width: 40,
   height: 40,
@@ -344,7 +434,7 @@ const player = {
   glowColor: "rgba(56, 189, 248, 0.45)",
 
   reset() {
-    this.x = CANVAS_CONFIG.width / 2 - this.width / 2;
+    this.x = WORLD_CONFIG.startPoint.x;
     this.y = WORLD_CONFIG.groundY - this.height;
     this.vy = 0;
     this.isGrounded = true;
@@ -506,9 +596,8 @@ function update(dt) {
 function render() {
   const { width, height } = CANVAS_CONFIG;
 
-  // Clear background (screen space)
-  ctx.fillStyle = "#0b1220";
-  ctx.fillRect(0, 0, width, height);
+  // Simple parallax background (screen space)
+  drawBackground(ctx);
 
   // Enter camera / world space
   ctx.save();
@@ -536,6 +625,9 @@ function render() {
   ctx.fillRect(0, WORLD_CONFIG.groundY, WORLD_CONFIG.width, height - WORLD_CONFIG.groundY);
   ctx.fillStyle = "#38bdf8";
   ctx.fillRect(0, WORLD_CONFIG.groundY, WORLD_CONFIG.width, 3);
+
+  // Draw Level 1 start point marker
+  drawStartPoint(ctx);
 
   // Draw camera trigger zones
   drawTriggerZones(ctx);
