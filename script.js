@@ -29,21 +29,53 @@ const WORLD_CONFIG = {
 
 const platforms = [
   // Starting area
-  { x: 100, y: 340, width: 150, height: 18 },
-  { x: 310, y: 270, width: 180, height: 18 },
-  { x: 560, y: 210, width: 140, height: 18 },
-  { x: 520, y: 340, width: 190, height: 18 },
-  { x: 170, y: 180, width: 110, height: 18 },
+  { x: 100, y: 340, baseX: 100, baseY: 340, width: 150, height: 18 },
+  { x: 310, y: 270, baseX: 310, baseY: 270, width: 180, height: 18, shiftX: 55, shiftY: 0, phase: 0, dynamic: true },
+  { x: 560, y: 210, baseX: 560, baseY: 210, width: 140, height: 18, shiftX: 0, shiftY: 40, phase: 1.2, dynamic: true },
+  { x: 520, y: 340, baseX: 520, baseY: 340, width: 190, height: 18 },
+  { x: 170, y: 180, baseX: 170, baseY: 180, width: 110, height: 18 },
   // Mid world
-  { x: 820, y: 320, width: 170, height: 18 },
-  { x: 1050, y: 250, width: 160, height: 18 },
-  { x: 1280, y: 190, width: 150, height: 18 },
-  { x: 1460, y: 310, width: 200, height: 18 },
+  { x: 820, y: 320, baseX: 820, baseY: 320, width: 170, height: 18, shiftX: 70, shiftY: -20, phase: 0.6, dynamic: true },
+  { x: 1050, y: 250, baseX: 1050, baseY: 250, width: 160, height: 18, shiftX: -50, shiftY: 35, phase: 2.0, dynamic: true },
+  { x: 1280, y: 190, baseX: 1280, baseY: 190, width: 150, height: 18 },
+  { x: 1460, y: 310, baseX: 1460, baseY: 310, width: 200, height: 18, shiftX: 60, shiftY: 0, phase: 1.5, dynamic: true },
   // Far world
-  { x: 1740, y: 260, width: 160, height: 18 },
-  { x: 1960, y: 200, width: 140, height: 18 },
-  { x: 2140, y: 320, width: 180, height: 18 },
+  { x: 1740, y: 260, baseX: 1740, baseY: 260, width: 160, height: 18, shiftX: 0, shiftY: -45, phase: 0.8, dynamic: true },
+  { x: 1960, y: 200, baseX: 1960, baseY: 200, width: 140, height: 18, shiftX: -45, shiftY: 25, phase: 2.4, dynamic: true },
+  { x: 2140, y: 320, baseX: 2140, baseY: 320, width: 180, height: 18 },
 ];
+
+function updatePlatforms(dt) {
+  const maxCamX = Math.max(1, WORLD_CONFIG.width - CANVAS_CONFIG.width);
+  const camProgress = camera.x / maxCamX;
+  const smooth = 1 - Math.exp(-10 * dt);
+
+  for (const platform of platforms) {
+    if (!platform.dynamic) continue;
+
+    const prevX = platform.x;
+    const prevY = platform.y;
+
+    const wave = Math.sin(camProgress * Math.PI * 4 + (platform.phase || 0));
+    const targetX = platform.baseX + wave * (platform.shiftX || 0);
+    const targetY = platform.baseY + wave * (platform.shiftY || 0);
+
+    platform.x += (targetX - platform.x) * smooth;
+    platform.y += (targetY - platform.y) * smooth;
+
+    platform.dx = platform.x - prevX;
+    platform.dy = platform.y - prevY;
+  }
+}
+
+function resetPlatforms() {
+  for (const platform of platforms) {
+    platform.x = platform.baseX;
+    platform.y = platform.baseY;
+    platform.dx = 0;
+    platform.dy = 0;
+  }
+}
 
 const cameraTriggerZones = [
   {
@@ -233,20 +265,22 @@ function drawPlatforms(context) {
   platforms.forEach((platform) => {
     context.save();
 
-    // Platform body
-    context.fillStyle = "#334155";
+    // Platform body (subtle purple tint for camera-linked dynamic platforms)
+    context.fillStyle = platform.dynamic ? "#3b3556" : "#334155";
     context.beginPath();
     context.roundRect(platform.x, platform.y, platform.width, platform.height, 6);
     context.fill();
 
     // Top highlight edge
-    context.fillStyle = "#38bdf8";
+    context.fillStyle = platform.dynamic ? "#a78bfa" : "#38bdf8";
     context.beginPath();
     context.roundRect(platform.x, platform.y, platform.width, 4, [6, 6, 0, 0]);
     context.fill();
 
     // Subtle border
-    context.strokeStyle = "rgba(148, 163, 184, 0.3)";
+    context.strokeStyle = platform.dynamic
+      ? "rgba(167, 139, 250, 0.45)"
+      : "rgba(148, 163, 184, 0.3)";
     context.lineWidth = 1;
     context.beginPath();
     context.roundRect(platform.x, platform.y, platform.width, platform.height, 6);
@@ -422,6 +456,9 @@ function update(dt) {
   camera.follow(player, dt);
   gameState.camera.x = camera.x;
   gameState.camera.y = camera.y;
+
+  // Update dynamic platforms linked to camera movement
+  updatePlatforms(dt);
 }
 
 function render() {
@@ -538,6 +575,7 @@ function resetGame() {
   gameState.lastTimestamp = 0;
   gameState.score = 0;
   camera.reset();
+  resetPlatforms();
   gameState.camera.x = 0;
   gameState.camera.y = 0;
   player.reset();
