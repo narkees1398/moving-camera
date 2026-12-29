@@ -22,16 +22,63 @@ const gameState = {
 };
 
 const WORLD_CONFIG = {
+  width: 2400,
+  height: CANVAS_CONFIG.height,
   groundY: CANVAS_CONFIG.height - 60,
 };
 
 const platforms = [
+  // Starting area
   { x: 100, y: 340, width: 150, height: 18 },
   { x: 310, y: 270, width: 180, height: 18 },
   { x: 560, y: 210, width: 140, height: 18 },
   { x: 520, y: 340, width: 190, height: 18 },
   { x: 170, y: 180, width: 110, height: 18 },
+  // Mid world
+  { x: 820, y: 320, width: 170, height: 18 },
+  { x: 1050, y: 250, width: 160, height: 18 },
+  { x: 1280, y: 190, width: 150, height: 18 },
+  { x: 1460, y: 310, width: 200, height: 18 },
+  // Far world
+  { x: 1740, y: 260, width: 160, height: 18 },
+  { x: 1960, y: 200, width: 140, height: 18 },
+  { x: 2140, y: 320, width: 180, height: 18 },
 ];
+
+const camera = {
+  x: 0,
+  y: 0,
+  width: CANVAS_CONFIG.width,
+  height: CANVAS_CONFIG.height,
+  smoothing: 8, // higher = snappier follow
+
+  follow(target, dt) {
+    const targetX = target.x + target.width / 2 - this.width / 2;
+    const targetY = target.y + target.height / 2 - this.height / 2;
+
+    const factor = 1 - Math.exp(-this.smoothing * dt);
+    this.x += (targetX - this.x) * factor;
+    this.y += (targetY - this.y) * factor;
+
+    this.clamp();
+  },
+
+  clamp() {
+    const maxX = Math.max(0, WORLD_CONFIG.width - this.width);
+    const maxY = Math.max(0, WORLD_CONFIG.height - this.height);
+    this.x = Math.max(0, Math.min(maxX, this.x));
+    this.y = Math.max(0, Math.min(maxY, this.y));
+  },
+
+  apply(context) {
+    context.translate(-Math.round(this.x), -Math.round(this.y));
+  },
+
+  reset() {
+    this.x = 0;
+    this.y = 0;
+  },
+};
 
 function drawPlatforms(context) {
   platforms.forEach((platform) => {
@@ -178,8 +225,8 @@ function update(dt) {
 
   if (moveX !== 0) {
     player.x += moveX * player.speed * dt;
-    // Clamp player within the visible canvas bounds
-    const maxX = CANVAS_CONFIG.width - player.width;
+    // Clamp player within the full world bounds
+    const maxX = WORLD_CONFIG.width - player.width;
     player.x = Math.max(0, Math.min(maxX, player.x));
   }
 
@@ -221,41 +268,55 @@ function update(dt) {
     player.vy = 0;
     player.isGrounded = true;
   }
+
+  // Update camera to follow player within world bounds
+  camera.follow(player, dt);
+  gameState.camera.x = camera.x;
+  gameState.camera.y = camera.y;
 }
 
 function render() {
   const { width, height } = CANVAS_CONFIG;
 
-  // Clear background
+  // Clear background (screen space)
   ctx.fillStyle = "#0b1220";
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle reference grid
+  // Enter camera / world space
+  ctx.save();
+  camera.apply(ctx);
+
+  // Subtle world-space reference grid (only draw visible range)
   const gridSize = 50;
+  const startX = Math.floor(camera.x / gridSize) * gridSize;
+  const endX = Math.min(WORLD_CONFIG.width, camera.x + width + gridSize);
   ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let x = 0; x <= width; x += gridSize) {
+  for (let x = startX; x <= endX; x += gridSize) {
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
   }
   for (let y = 0; y <= height; y += gridSize) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
+    ctx.moveTo(startX, y);
+    ctx.lineTo(endX, y);
   }
   ctx.stroke();
 
-  // Draw ground surface
+  // Draw ground surface across the world
   ctx.fillStyle = "#1e293b";
-  ctx.fillRect(0, WORLD_CONFIG.groundY, width, height - WORLD_CONFIG.groundY);
+  ctx.fillRect(0, WORLD_CONFIG.groundY, WORLD_CONFIG.width, height - WORLD_CONFIG.groundY);
   ctx.fillStyle = "#38bdf8";
-  ctx.fillRect(0, WORLD_CONFIG.groundY, width, 3);
+  ctx.fillRect(0, WORLD_CONFIG.groundY, WORLD_CONFIG.width, 3);
 
   // Draw static platforms
   drawPlatforms(ctx);
 
   // Draw player character
   player.draw(ctx);
+
+  // Exit camera / world space
+  ctx.restore();
 
   // Status badge (top-left of canvas)
   ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
@@ -322,6 +383,7 @@ function resetGame() {
   gameState.elapsedTime = 0;
   gameState.lastTimestamp = 0;
   gameState.score = 0;
+  camera.reset();
   gameState.camera.x = 0;
   gameState.camera.y = 0;
   player.reset();
