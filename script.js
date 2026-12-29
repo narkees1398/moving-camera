@@ -237,17 +237,26 @@ function checkCheckpointsAndHazards() {
 
 function drawBackground(context) {
   const { width, height } = CANVAS_CONFIG;
+  const isLevel2 = gameState.currentLevel === 2;
 
-  // Sky gradient
+  // Sky gradient (Level 2 uses a deeper dusk/magenta-indigo palette)
   const sky = context.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, "#0b132b");
-  sky.addColorStop(0.65, "#111c36");
-  sky.addColorStop(1, "#1b2a4a");
+  if (isLevel2) {
+    sky.addColorStop(0, "#1a0b2e");
+    sky.addColorStop(0.6, "#2d1441");
+    sky.addColorStop(1, "#3b1d54");
+  } else {
+    sky.addColorStop(0, "#0b132b");
+    sky.addColorStop(0.65, "#111c36");
+    sky.addColorStop(1, "#1b2a4a");
+  }
   context.fillStyle = sky;
   context.fillRect(0, 0, width, height);
 
   // Distant parallax stars
-  context.fillStyle = "rgba(226, 232, 240, 0.35)";
+  context.fillStyle = isLevel2
+    ? "rgba(251, 207, 232, 0.4)"
+    : "rgba(226, 232, 240, 0.35)";
   const starParallax = camera.x * 0.1;
   for (let i = 0; i < 36; i++) {
     const sx = ((i * 97 - starParallax) % width + width) % width;
@@ -260,7 +269,7 @@ function drawBackground(context) {
 
   // Soft far hills (slow parallax)
   const hillOffset = -(camera.x * 0.25);
-  context.fillStyle = "#162442";
+  context.fillStyle = isLevel2 ? "#251138" : "#162442";
   context.beginPath();
   context.moveTo(0, WORLD_CONFIG.groundY);
   for (let x = -200; x <= width + 240; x += 120) {
@@ -273,7 +282,7 @@ function drawBackground(context) {
 
   // Closer hills (medium parallax)
   const nearOffset = -(camera.x * 0.45);
-  context.fillStyle = "#1b2e52";
+  context.fillStyle = isLevel2 ? "#32184a" : "#1b2e52";
   context.beginPath();
   context.moveTo(0, WORLD_CONFIG.groundY);
   for (let x = -200; x <= width + 240; x += 100) {
@@ -975,8 +984,138 @@ function gameLoop(timestamp) {
   gameState.rafId = requestAnimationFrame(gameLoop);
 }
 
+const LEVEL_1_DATA = {
+  platforms: platforms.map((p) => ({
+    ...p,
+    zoneOffsets: p.zoneOffsets ? JSON.parse(JSON.stringify(p.zoneOffsets)) : undefined,
+  })),
+  hazards: hazards.map((h) => ({ ...h })),
+  checkpoints: checkpoints.map((c) => ({ ...c })),
+  triggerZones: cameraTriggerZones.map((z) => ({ ...z })),
+};
+
+const LEVEL_2_DATA = {
+  platforms: [
+    // Opening ascent
+    { x: 140, y: 340, baseX: 140, baseY: 340, width: 110, height: 18 },
+    {
+      x: 310, y: 270, baseX: 310, baseY: 270, width: 115, height: 18,
+      shiftX: 85, shiftY: -25, phase: 0, dynamic: true,
+      zoneOffsets: { "l2-shift": { x: 55, y: -45 } },
+    },
+    {
+      x: 500, y: 210, baseX: 500, baseY: 210, width: 110, height: 18,
+      shiftX: -45, shiftY: 55, phase: 1.4, dynamic: true,
+      zoneOffsets: { "l2-shift": { x: 95, y: 40 } },
+    },
+    { x: 690, y: 300, baseX: 690, baseY: 300, width: 120, height: 18 },
+    // Mid gauntlet
+    {
+      x: 890, y: 230, baseX: 890, baseY: 230, width: 125, height: 18,
+      shiftX: 90, shiftY: 30, phase: 0.7, dynamic: true,
+      zoneOffsets: { "l2-gauntlet": { x: -50, y: -40 } },
+    },
+    {
+      x: 1100, y: 175, baseX: 1100, baseY: 175, width: 115, height: 18,
+      shiftX: -65, shiftY: 45, phase: 2.1, dynamic: true,
+      zoneOffsets: { "l2-gauntlet": { x: 80, y: 55 } },
+    },
+    { x: 1290, y: 280, baseX: 1290, baseY: 280, width: 130, height: 18 },
+    {
+      x: 1490, y: 215, baseX: 1490, baseY: 215, width: 120, height: 18,
+      shiftX: 75, shiftY: -40, phase: 1.0, dynamic: true,
+      zoneOffsets: { "l2-gauntlet": { x: -35, y: -55 } },
+    },
+    // Final ridge
+    {
+      x: 1700, y: 290, baseX: 1700, baseY: 290, width: 120, height: 18,
+      shiftX: 0, shiftY: -65, phase: 0.5, dynamic: true,
+      zoneOffsets: { "l2-summit": { x: 65, y: -60 } },
+    },
+    {
+      x: 1900, y: 210, baseX: 1900, baseY: 210, width: 115, height: 18,
+      shiftX: -60, shiftY: 40, phase: 1.9, dynamic: true,
+      zoneOffsets: { "l2-summit": { x: 45, y: 65 } },
+    },
+    { x: 2090, y: 270, baseX: 2090, baseY: 270, width: 120, height: 18 },
+  ],
+  hazards: [
+    { x: 280, y: WORLD_CONFIG.groundY - 18, width: 80, height: 18 },
+    { x: 540, y: WORLD_CONFIG.groundY - 18, width: 96, height: 18 },
+    { x: 860, y: WORLD_CONFIG.groundY - 18, width: 96, height: 18 },
+    { x: 1140, y: WORLD_CONFIG.groundY - 18, width: 112, height: 18 },
+    { x: 1470, y: WORLD_CONFIG.groundY - 18, width: 96, height: 18 },
+    { x: 1740, y: WORLD_CONFIG.groundY - 18, width: 112, height: 18 },
+    { x: 2000, y: WORLD_CONFIG.groundY - 18, width: 80, height: 18 },
+  ],
+  checkpoints: [
+    { id: "l2-cp1", x: 740, y: WORLD_CONFIG.groundY, active: false },
+    { id: "l2-cp2", x: 1350, y: WORLD_CONFIG.groundY, active: false },
+  ],
+  triggerZones: [
+    {
+      id: "l2-shift",
+      label: "L2: Shift Gate",
+      hint: "Level 2 — tighter shifting bridges ahead!",
+      x: 520,
+      y: 110,
+      width: 140,
+      height: WORLD_CONFIG.groundY - 110,
+      targetX: 720,
+      targetY: 0,
+      active: false,
+    },
+    {
+      id: "l2-gauntlet",
+      label: "L2: Gauntlet Pan",
+      hint: "Watch the spike pits — stay on the moving ridge!",
+      x: 1190,
+      y: 110,
+      width: 150,
+      height: WORLD_CONFIG.groundY - 110,
+      targetX: 1410,
+      targetY: 0,
+      active: false,
+    },
+    {
+      id: "l2-summit",
+      label: "L2: Summit Vista",
+      hint: "Final climb — exit portal is straight ahead!",
+      x: 1830,
+      y: 110,
+      width: 150,
+      height: WORLD_CONFIG.groundY - 110,
+      targetX: WORLD_CONFIG.width - CANVAS_CONFIG.width,
+      targetY: 0,
+      active: false,
+    },
+  ],
+};
+
+function applyLevelEnvironment(levelNumber) {
+  const source = levelNumber === 2 ? LEVEL_2_DATA : LEVEL_1_DATA;
+
+  platforms.length = 0;
+  source.platforms.forEach((p) =>
+    platforms.push({
+      ...p,
+      zoneOffsets: p.zoneOffsets ? JSON.parse(JSON.stringify(p.zoneOffsets)) : undefined,
+    })
+  );
+
+  hazards.length = 0;
+  source.hazards.forEach((h) => hazards.push({ ...h }));
+
+  checkpoints.length = 0;
+  source.checkpoints.forEach((c) => checkpoints.push({ ...c, active: false }));
+
+  cameraTriggerZones.length = 0;
+  source.triggerZones.forEach((z) => cameraTriggerZones.push({ ...z, active: false }));
+}
+
 function loadLevel2() {
   gameState.currentLevel = 2;
+  applyLevelEnvironment(2);
   gameState.elapsedTime = 0;
   gameState.lastTimestamp = 0;
   gameState.levelComplete = false;
@@ -1043,6 +1182,7 @@ function resetGame() {
   gameState.lastTimestamp = 0;
   gameState.score = 0;
   gameState.currentLevel = 1;
+  applyLevelEnvironment(1);
   gameState.levelScoreBreakdown = null;
   gameState.levelComplete = false;
   exitPortal.activated = false;
