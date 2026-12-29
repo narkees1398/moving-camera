@@ -125,6 +125,10 @@ function getActiveTriggerZone(target) {
   return null;
 }
 
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 const camera = {
   x: 0,
   y: 0,
@@ -132,6 +136,27 @@ const camera = {
   height: CANVAS_CONFIG.height,
   smoothing: 8, // higher = snappier follow
   activeZone: null,
+  transition: {
+    active: false,
+    fromX: 0,
+    fromY: 0,
+    toX: 0,
+    toY: 0,
+    elapsed: 0,
+    duration: 0.75, // seconds
+  },
+
+  startTransition(targetX, targetY, duration = 0.75) {
+    const maxX = Math.max(0, WORLD_CONFIG.width - this.width);
+    const maxY = Math.max(0, WORLD_CONFIG.height - this.height);
+    this.transition.active = true;
+    this.transition.fromX = this.x;
+    this.transition.fromY = this.y;
+    this.transition.toX = Math.max(0, Math.min(maxX, targetX));
+    this.transition.toY = Math.max(0, Math.min(maxY, targetY));
+    this.transition.elapsed = 0;
+    this.transition.duration = duration;
+  },
 
   moveTo(targetX, targetY, dt) {
     const factor = 1 - Math.exp(-this.smoothing * dt);
@@ -141,8 +166,35 @@ const camera = {
   },
 
   follow(target, dt) {
+    const prevZone = this.activeZone;
     const zone = getActiveTriggerZone(target);
     this.activeZone = zone;
+
+    // Trigger an eased animation whenever entering or exiting a zone
+    if (zone !== prevZone) {
+      if (zone) {
+        this.startTransition(zone.targetX, zone.targetY, 0.8);
+      } else {
+        const returnX = target.x + target.width / 2 - this.width / 2;
+        const returnY = target.y + target.height / 2 - this.height / 2;
+        this.startTransition(returnX, returnY, 0.6);
+      }
+    }
+
+    if (this.transition.active) {
+      this.transition.elapsed += dt;
+      const progress = Math.min(1, this.transition.elapsed / this.transition.duration);
+      const eased = easeInOutCubic(progress);
+
+      this.x = this.transition.fromX + (this.transition.toX - this.transition.fromX) * eased;
+      this.y = this.transition.fromY + (this.transition.toY - this.transition.fromY) * eased;
+      this.clamp();
+
+      if (progress >= 1) {
+        this.transition.active = false;
+      }
+      return;
+    }
 
     if (zone) {
       this.moveTo(zone.targetX, zone.targetY, dt);
@@ -169,6 +221,8 @@ const camera = {
     this.x = 0;
     this.y = 0;
     this.activeZone = null;
+    this.transition.active = false;
+    this.transition.elapsed = 0;
     for (const zone of cameraTriggerZones) {
       zone.active = false;
     }
