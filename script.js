@@ -185,8 +185,58 @@ function drawCheckpoints(context) {
   });
 }
 
+function updateHazards(dt) {
+  for (const hazard of hazards) {
+    if (!hazard.moving) continue;
+    const wave = Math.sin(gameState.elapsedTime * (hazard.speed || 2.0) + (hazard.phase || 0));
+    hazard.x = hazard.baseX + wave * (hazard.moveX || 0);
+    hazard.y = hazard.baseY + wave * (hazard.moveY || 0);
+  }
+}
+
 function drawHazards(context) {
   hazards.forEach((hazard) => {
+    if (hazard.moving) {
+      const cx = hazard.x + hazard.width / 2;
+      const cy = hazard.y + hazard.height / 2;
+      const radius = Math.min(hazard.width, hazard.height) / 2;
+
+      context.save();
+      context.translate(cx, cy);
+      context.rotate(gameState.elapsedTime * 5);
+
+      context.shadowColor = "rgba(244, 63, 94, 0.7)";
+      context.shadowBlur = 12;
+
+      // Rotating saw teeth
+      context.fillStyle = "#e11d48";
+      context.strokeStyle = "#fda4af";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      const teeth = 8;
+      for (let i = 0; i < teeth * 2; i++) {
+        const angle = (i * Math.PI) / teeth;
+        const r = i % 2 === 0 ? radius : radius * 0.62;
+        const px = Math.cos(angle) * r;
+        const py = Math.sin(angle) * r;
+        if (i === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      }
+      context.closePath();
+      context.fill();
+      context.stroke();
+
+      // Inner core
+      context.shadowBlur = 0;
+      context.fillStyle = "#4c0519";
+      context.beginPath();
+      context.arc(0, 0, radius * 0.28, 0, Math.PI * 2);
+      context.fill();
+
+      context.restore();
+      return;
+    }
+
     const spikeCount = Math.max(2, Math.floor(hazard.width / 16));
     const spikeWidth = hazard.width / spikeCount;
 
@@ -860,6 +910,7 @@ function update(dt) {
   }
 
   // Checkpoints and low-risk hazards
+  updateHazards(dt);
   checkCheckpointsAndHazards();
 
   // Exit portal check
@@ -1137,6 +1188,7 @@ const LEVEL_2_DATA = {
     { x: 2090, y: 270, baseX: 2090, baseY: 270, width: 120, height: 18 },
   ],
   hazards: [
+    // Static spike pits (dangerous ground gaps)
     { x: 280, y: WORLD_CONFIG.groundY - 18, width: 80, height: 18 },
     { x: 540, y: WORLD_CONFIG.groundY - 18, width: 96, height: 18 },
     { x: 860, y: WORLD_CONFIG.groundY - 18, width: 96, height: 18 },
@@ -1144,6 +1196,19 @@ const LEVEL_2_DATA = {
     { x: 1470, y: WORLD_CONFIG.groundY - 18, width: 96, height: 18 },
     { x: 1740, y: WORLD_CONFIG.groundY - 18, width: 112, height: 18 },
     { x: 2000, y: WORLD_CONFIG.groundY - 18, width: 80, height: 18 },
+    // Moving saw/blade obstacles
+    {
+      x: 420, y: 210, baseX: 420, baseY: 210, width: 28, height: 28,
+      moving: true, moveX: 0, moveY: 75, speed: 2.2, phase: 0,
+    },
+    {
+      x: 1000, y: 180, baseX: 1000, baseY: 180, width: 30, height: 30,
+      moving: true, moveX: 65, moveY: 0, speed: 2.5, phase: 1.1,
+    },
+    {
+      x: 1620, y: 220, baseX: 1620, baseY: 220, width: 30, height: 30,
+      moving: true, moveX: 0, moveY: 85, speed: 2.6, phase: 0.5,
+    },
   ],
   checkpoints: [
     { id: "l2-cp1", x: 740, y: WORLD_CONFIG.groundY, active: false },
