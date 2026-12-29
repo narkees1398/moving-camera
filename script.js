@@ -1,6 +1,7 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const startBtn = document.getElementById("startBtn");
+const restartLevelBtn = document.getElementById("restartLevelBtn");
 const resetBtn = document.getElementById("resetBtn");
 const levelEl = document.getElementById("level");
 const scoreEl = document.getElementById("score");
@@ -818,7 +819,30 @@ const keys = {
   jump: false,
 };
 
+function restartCurrentLevel() {
+  if (gameState.currentLevel === 2) {
+    if (gameState.rafId !== null) {
+      cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    loadLevel2();
+  } else {
+    resetGame();
+  }
+}
+
 function handleKeyChange(event, isPressed) {
+  if (isPressed && !event.repeat) {
+    if (event.code === "KeyP") {
+      startGame();
+      return;
+    }
+    if (event.code === "KeyR") {
+      restartCurrentLevel();
+      return;
+    }
+  }
+
   switch (event.code) {
     case "ArrowLeft":
     case "KeyA":
@@ -1424,6 +1448,7 @@ function init() {
   render();
 
   if (startBtn) startBtn.addEventListener("click", startGame);
+  if (restartLevelBtn) restartLevelBtn.addEventListener("click", restartCurrentLevel);
   if (resetBtn) resetBtn.addEventListener("click", resetGame);
 
   window.addEventListener("keydown", (event) => handleKeyChange(event, true));
