@@ -1043,17 +1043,6 @@ function render() {
     ctx.fillText(hintText, width / 2, hintY + 15);
   }
 
-  // Level 1 Complete overlay
-  if (gameState.levelComplete) {
-    ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.fillStyle = "#34d399";
-    ctx.font = "700 32px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("Level 1 Complete!", width / 2, height / 2 - 22);
-
   // Level Complete / Victory overlay with score breakdown
   if (gameState.levelComplete) {
     const isFinalVictory = gameState.currentLevel === 2;
