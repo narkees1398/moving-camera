@@ -45,22 +45,113 @@ const platforms = [
   { x: 2140, y: 320, width: 180, height: 18 },
 ];
 
+const cameraTriggerZones = [
+  {
+    id: "overview",
+    label: "Overview Pan",
+    x: 620,
+    y: 120,
+    width: 140,
+    height: WORLD_CONFIG.groundY - 120,
+    targetX: 820,
+    targetY: 0,
+    active: false,
+  },
+  {
+    id: "mid-lookahead",
+    label: "Mid Lookahead",
+    x: 1320,
+    y: 120,
+    width: 150,
+    height: WORLD_CONFIG.groundY - 120,
+    targetX: 1500,
+    targetY: 0,
+    active: false,
+  },
+  {
+    id: "finish-vista",
+    label: "Finish Vista",
+    x: 1920,
+    y: 120,
+    width: 160,
+    height: WORLD_CONFIG.groundY - 120,
+    targetX: WORLD_CONFIG.width - CANVAS_CONFIG.width,
+    targetY: 0,
+    active: false,
+  },
+];
+
+function drawTriggerZones(context) {
+  cameraTriggerZones.forEach((zone) => {
+    context.save();
+    context.fillStyle = zone.active
+      ? "rgba(250, 204, 21, 0.16)"
+      : "rgba(56, 189, 248, 0.08)";
+    context.strokeStyle = zone.active
+      ? "rgba(250, 204, 21, 0.85)"
+      : "rgba(56, 189, 248, 0.45)";
+    context.lineWidth = 2;
+    context.setLineDash([8, 6]);
+    context.fillRect(zone.x, zone.y, zone.width, zone.height);
+    context.strokeRect(zone.x, zone.y, zone.width, zone.height);
+
+    // Label
+    context.setLineDash([]);
+    context.fillStyle = zone.active ? "#fde047" : "#7dd3fc";
+    context.font = "600 12px system-ui, -apple-system, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "bottom";
+    context.fillText(zone.label, zone.x + zone.width / 2, zone.y - 6);
+    context.restore();
+  });
+}
+
+function getActiveTriggerZone(target) {
+  for (const zone of cameraTriggerZones) {
+    const inside =
+      target.x + target.width > zone.x &&
+      target.x < zone.x + zone.width &&
+      target.y + target.height > zone.y &&
+      target.y < zone.y + zone.height;
+    zone.active = inside;
+    if (inside) {
+      // Mark remaining zones inactive
+      for (const other of cameraTriggerZones) {
+        if (other !== zone) other.active = false;
+      }
+      return zone;
+    }
+  }
+  return null;
+}
+
 const camera = {
   x: 0,
   y: 0,
   width: CANVAS_CONFIG.width,
   height: CANVAS_CONFIG.height,
   smoothing: 8, // higher = snappier follow
+  activeZone: null,
 
-  follow(target, dt) {
-    const targetX = target.x + target.width / 2 - this.width / 2;
-    const targetY = target.y + target.height / 2 - this.height / 2;
-
+  moveTo(targetX, targetY, dt) {
     const factor = 1 - Math.exp(-this.smoothing * dt);
     this.x += (targetX - this.x) * factor;
     this.y += (targetY - this.y) * factor;
-
     this.clamp();
+  },
+
+  follow(target, dt) {
+    const zone = getActiveTriggerZone(target);
+    this.activeZone = zone;
+
+    if (zone) {
+      this.moveTo(zone.targetX, zone.targetY, dt);
+      return;
+    }
+
+    const targetX = target.x + target.width / 2 - this.width / 2;
+    const targetY = target.y + target.height / 2 - this.height / 2;
+    this.moveTo(targetX, targetY, dt);
   },
 
   clamp() {
@@ -77,6 +168,10 @@ const camera = {
   reset() {
     this.x = 0;
     this.y = 0;
+    this.activeZone = null;
+    for (const zone of cameraTriggerZones) {
+      zone.active = false;
+    }
   },
 };
 
@@ -309,6 +404,9 @@ function render() {
   ctx.fillStyle = "#38bdf8";
   ctx.fillRect(0, WORLD_CONFIG.groundY, WORLD_CONFIG.width, 3);
 
+  // Draw camera trigger zones
+  drawTriggerZones(ctx);
+
   // Draw static platforms
   drawPlatforms(ctx);
 
@@ -318,17 +416,19 @@ function render() {
   // Exit camera / world space
   ctx.restore();
 
-  // Status badge (top-left of canvas)
+  const status = gameState.isRunning ? "Running" : "Paused";
+  const zoneText = camera.activeZone ? ` · ${camera.activeZone.label}` : "";
+  const label = `${status} — ${gameState.elapsedTime.toFixed(1)}s${zoneText}`;
+  ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+  const badgeWidth = Math.max(140, ctx.measureText(label).width + 24);
   ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
   ctx.beginPath();
-  ctx.roundRect(12, 12, 140, 28, 6);
+  ctx.roundRect(12, 12, badgeWidth, 28, 6);
   ctx.fill();
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = camera.activeZone ? "#fde047" : "#e2e8f0";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  const status = gameState.isRunning ? "Running" : "Paused";
-  ctx.fillText(`${status} — ${gameState.elapsedTime.toFixed(1)}s`, 22, 26);
+  ctx.fillText(label, 22, 26);
 
   // Sync HUD
   if (scoreEl) scoreEl.textContent = `Score: ${gameState.score}`;
