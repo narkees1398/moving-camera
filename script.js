@@ -19,7 +19,110 @@ const gameState = {
   rafId: null,
   score: 0,
   camera: { x: 0, y: 0 },
+  respawnPoint: { x: 60, y: 400 },
 };
+
+const checkpoints = [
+  { id: "cp1", x: 780, y: WORLD_CONFIG.groundY, active: false },
+  { id: "cp2", x: 1560, y: WORLD_CONFIG.groundY, active: false },
+];
+
+const hazards = [
+  { x: 420, y: WORLD_CONFIG.groundY - 18, width: 48, height: 18 },
+  { x: 990, y: WORLD_CONFIG.groundY - 18, width: 56, height: 18 },
+  { x: 1680, y: WORLD_CONFIG.groundY - 18, width: 52, height: 18 },
+];
+
+function drawCheckpoints(context) {
+  checkpoints.forEach((cp) => {
+    const poleTop = cp.y - 62;
+    context.save();
+
+    // Base pad
+    context.fillStyle = cp.active ? "#34d399" : "#64748b";
+    context.beginPath();
+    context.roundRect(cp.x - 14, cp.y - 5, 28, 6, 3);
+    context.fill();
+
+    // Pole
+    context.strokeStyle = cp.active ? "#a7f3d0" : "#94a3b8";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(cp.x, cp.y - 4);
+    context.lineTo(cp.x, poleTop);
+    context.stroke();
+
+    // Diamond beacon
+    context.fillStyle = cp.active ? "#10b981" : "#475569";
+    if (cp.active) {
+      context.shadowColor = "rgba(16, 185, 129, 0.7)";
+      context.shadowBlur = 12;
+    }
+    context.beginPath();
+    context.moveTo(cp.x, poleTop - 10);
+    context.lineTo(cp.x + 10, poleTop);
+    context.lineTo(cp.x, poleTop + 10);
+    context.lineTo(cp.x - 10, poleTop);
+    context.closePath();
+    context.fill();
+
+    context.restore();
+  });
+}
+
+function drawHazards(context) {
+  hazards.forEach((hazard) => {
+    const spikeCount = Math.max(2, Math.floor(hazard.width / 16));
+    const spikeWidth = hazard.width / spikeCount;
+
+    context.save();
+    context.fillStyle = "#f43f5e";
+    context.strokeStyle = "#fda4af";
+    context.lineWidth = 1;
+
+    for (let i = 0; i < spikeCount; i++) {
+      const sx = hazard.x + i * spikeWidth;
+      context.beginPath();
+      context.moveTo(sx, hazard.y + hazard.height);
+      context.lineTo(sx + spikeWidth / 2, hazard.y);
+      context.lineTo(sx + spikeWidth, hazard.y + hazard.height);
+      context.closePath();
+      context.fill();
+      context.stroke();
+    }
+    context.restore();
+  });
+}
+
+function checkCheckpointsAndHazards() {
+  // Activate checkpoints when player reaches them
+  for (const cp of checkpoints) {
+    if (!cp.active && player.x + player.width > cp.x - 14 && player.x < cp.x + 14) {
+      cp.active = true;
+      gameState.respawnPoint = {
+        x: cp.x - player.width / 2,
+        y: cp.y - player.height,
+      };
+    }
+  }
+
+  // Low-risk hazard check: respawn at latest checkpoint
+  for (const hazard of hazards) {
+    const hit =
+      player.x + player.width > hazard.x + 4 &&
+      player.x < hazard.x + hazard.width - 4 &&
+      player.y + player.height > hazard.y + 4 &&
+      player.y < hazard.y + hazard.height;
+
+    if (hit) {
+      player.x = gameState.respawnPoint.x;
+      player.y = gameState.respawnPoint.y;
+      player.vy = 0;
+      player.isGrounded = true;
+      break;
+    }
+  }
+}
 
 const WORLD_CONFIG = {
   width: 2400,
@@ -587,6 +690,9 @@ function update(dt) {
     player.isGrounded = true;
   }
 
+  // Checkpoints and low-risk hazards
+  checkCheckpointsAndHazards();
+
   // Update camera to follow player within world bounds
   camera.follow(player, dt);
   gameState.camera.x = camera.x;
@@ -631,6 +737,10 @@ function render() {
 
   // Draw Level 1 start point marker
   drawStartPoint(ctx);
+
+  // Draw checkpoints and low-risk hazards
+  drawCheckpoints(ctx);
+  drawHazards(ctx);
 
   // Draw camera trigger zones
   drawTriggerZones(ctx);
@@ -734,6 +844,13 @@ function resetGame() {
   gameState.elapsedTime = 0;
   gameState.lastTimestamp = 0;
   gameState.score = 0;
+  gameState.respawnPoint = {
+    x: WORLD_CONFIG.startPoint.x,
+    y: WORLD_CONFIG.groundY - player.height,
+  };
+  for (const cp of checkpoints) {
+    cp.active = false;
+  }
   camera.reset();
   resetPlatforms();
   gameState.camera.x = 0;
