@@ -577,7 +577,19 @@ const camera = {
     }
 
     if (zone) {
-      this.moveTo(zone.targetX, zone.targetY, dt);
+      let zoneTargetX = zone.targetX;
+      let zoneTargetY = zone.targetY;
+
+      if (zone.pattern === "oscillate") {
+        const amp = zone.amplitude || 90;
+        const speed = zone.oscSpeed || 1.8;
+        zoneTargetX += Math.sin(gameState.elapsedTime * speed) * amp;
+      } else if (zone.pattern === "lookahead") {
+        const offsetX = zone.lookaheadX || 220;
+        zoneTargetX = target.x + target.width / 2 - this.width / 2 + offsetX;
+      }
+
+      this.moveTo(zoneTargetX, zoneTargetY, dt);
       return;
     }
 
@@ -1055,8 +1067,11 @@ const LEVEL_2_DATA = {
   triggerZones: [
     {
       id: "l2-shift",
-      label: "L2: Shift Gate",
-      hint: "Level 2 — tighter shifting bridges ahead!",
+      label: "L2: Oscillate Gate",
+      hint: "Oscillating camera — time your jump across the shifting ridge!",
+      pattern: "oscillate",
+      amplitude: 95,
+      oscSpeed: 1.9,
       x: 520,
       y: 110,
       width: 140,
@@ -1067,8 +1082,10 @@ const LEVEL_2_DATA = {
     },
     {
       id: "l2-gauntlet",
-      label: "L2: Gauntlet Pan",
-      hint: "Watch the spike pits — stay on the moving ridge!",
+      label: "L2: Lookahead Zone",
+      hint: "Lookahead active — camera leads forward to reveal hazards!",
+      pattern: "lookahead",
+      lookaheadX: 220,
       x: 1190,
       y: 110,
       width: 150,
@@ -1079,8 +1096,9 @@ const LEVEL_2_DATA = {
     },
     {
       id: "l2-summit",
-      label: "L2: Summit Vista",
-      hint: "Final climb — exit portal is straight ahead!",
+      label: "L2: Summit Pan",
+      hint: "Final vista — exit portal is straight ahead!",
+      pattern: "pan",
       x: 1830,
       y: 110,
       width: 150,
