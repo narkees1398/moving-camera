@@ -21,6 +21,61 @@ const gameState = {
   camera: { x: 0, y: 0 },
 };
 
+const player = {
+  x: CANVAS_CONFIG.width / 2 - 20,
+  y: CANVAS_CONFIG.height / 2 - 20,
+  width: 40,
+  height: 40,
+  speed: 260, // pixels per second
+  color: "#38bdf8",
+  outlineColor: "#e0f2fe",
+  glowColor: "rgba(56, 189, 248, 0.45)",
+
+  reset() {
+    this.x = CANVAS_CONFIG.width / 2 - this.width / 2;
+    this.y = CANVAS_CONFIG.height / 2 - this.height / 2;
+  },
+
+  draw(context) {
+    const { x, y, width, height, color, outlineColor, glowColor } = this;
+    const radius = 10;
+
+    context.save();
+
+    // Soft glow
+    context.shadowColor = glowColor;
+    context.shadowBlur = 16;
+
+    // Rounded body
+    context.fillStyle = color;
+    context.beginPath();
+    context.roundRect(x, y, width, height, radius);
+    context.fill();
+
+    // Outline
+    context.shadowBlur = 0;
+    context.strokeStyle = outlineColor;
+    context.lineWidth = 2;
+    context.stroke();
+
+    // Eyes / face detail so direction & character are clear
+    context.fillStyle = "#082f49";
+    const eyeY = y + height * 0.36;
+    context.beginPath();
+    context.arc(x + width * 0.33, eyeY, 3.2, 0, Math.PI * 2);
+    context.arc(x + width * 0.67, eyeY, 3.2, 0, Math.PI * 2);
+    context.fill();
+
+    // Small visor shine
+    context.fillStyle = "rgba(255, 255, 255, 0.25)";
+    context.beginPath();
+    context.roundRect(x + 6, y + 5, width - 12, 6, 3);
+    context.fill();
+
+    context.restore();
+  },
+};
+
 function configureCanvas() {
   const wrapper = canvas.parentElement;
   const maxWidth = wrapper ? wrapper.clientWidth : window.innerWidth;
@@ -65,17 +120,20 @@ function render() {
   }
   ctx.stroke();
 
-  // Status text
+  // Draw player character
+  player.draw(ctx);
+
+  // Status badge (top-left of canvas)
+  ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 140, 28, 6);
+  ctx.fill();
   ctx.fillStyle = "#e2e8f0";
-  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
+  ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const status = gameState.isRunning ? "Running" : "Paused";
-  ctx.fillText(
-    `${status} — ${gameState.elapsedTime.toFixed(1)}s`,
-    width / 2,
-    height / 2
-  );
+  ctx.fillText(`${status} — ${gameState.elapsedTime.toFixed(1)}s`, 22, 26);
 
   // Sync HUD
   if (scoreEl) scoreEl.textContent = `Score: ${gameState.score}`;
@@ -132,6 +190,7 @@ function resetGame() {
   gameState.score = 0;
   gameState.camera.x = 0;
   gameState.camera.y = 0;
+  player.reset();
 
   if (startBtn) startBtn.textContent = "Start";
   render();
