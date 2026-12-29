@@ -30,25 +30,54 @@ const WORLD_CONFIG = {
 const platforms = [
   // Starting area
   { x: 100, y: 340, baseX: 100, baseY: 340, width: 150, height: 18 },
-  { x: 310, y: 270, baseX: 310, baseY: 270, width: 180, height: 18, shiftX: 55, shiftY: 0, phase: 0, dynamic: true },
-  { x: 560, y: 210, baseX: 560, baseY: 210, width: 140, height: 18, shiftX: 0, shiftY: 40, phase: 1.2, dynamic: true },
+  {
+    x: 310, y: 270, baseX: 310, baseY: 270, width: 180, height: 18,
+    shiftX: 55, shiftY: 0, phase: 0, dynamic: true,
+    zoneOffsets: { overview: { x: 40, y: -30 } },
+  },
+  {
+    x: 560, y: 210, baseX: 560, baseY: 210, width: 140, height: 18,
+    shiftX: 0, shiftY: 40, phase: 1.2, dynamic: true,
+    zoneOffsets: { overview: { x: 120, y: 60 } },
+  },
   { x: 520, y: 340, baseX: 520, baseY: 340, width: 190, height: 18 },
   { x: 170, y: 180, baseX: 170, baseY: 180, width: 110, height: 18 },
   // Mid world
-  { x: 820, y: 320, baseX: 820, baseY: 320, width: 170, height: 18, shiftX: 70, shiftY: -20, phase: 0.6, dynamic: true },
-  { x: 1050, y: 250, baseX: 1050, baseY: 250, width: 160, height: 18, shiftX: -50, shiftY: 35, phase: 2.0, dynamic: true },
+  {
+    x: 820, y: 320, baseX: 820, baseY: 320, width: 170, height: 18,
+    shiftX: 70, shiftY: -20, phase: 0.6, dynamic: true,
+    zoneOffsets: { overview: { x: -40, y: -50 }, "mid-lookahead": { x: 80, y: -40 } },
+  },
+  {
+    x: 1050, y: 250, baseX: 1050, baseY: 250, width: 160, height: 18,
+    shiftX: -50, shiftY: 35, phase: 2.0, dynamic: true,
+    zoneOffsets: { "mid-lookahead": { x: 60, y: 40 } },
+  },
   { x: 1280, y: 190, baseX: 1280, baseY: 190, width: 150, height: 18 },
-  { x: 1460, y: 310, baseX: 1460, baseY: 310, width: 200, height: 18, shiftX: 60, shiftY: 0, phase: 1.5, dynamic: true },
+  {
+    x: 1460, y: 310, baseX: 1460, baseY: 310, width: 200, height: 18,
+    shiftX: 60, shiftY: 0, phase: 1.5, dynamic: true,
+    zoneOffsets: { "mid-lookahead": { x: -30, y: -65 } },
+  },
   // Far world
-  { x: 1740, y: 260, baseX: 1740, baseY: 260, width: 160, height: 18, shiftX: 0, shiftY: -45, phase: 0.8, dynamic: true },
-  { x: 1960, y: 200, baseX: 1960, baseY: 200, width: 140, height: 18, shiftX: -45, shiftY: 25, phase: 2.4, dynamic: true },
+  {
+    x: 1740, y: 260, baseX: 1740, baseY: 260, width: 160, height: 18,
+    shiftX: 0, shiftY: -45, phase: 0.8, dynamic: true,
+    zoneOffsets: { "finish-vista": { x: 50, y: -50 } },
+  },
+  {
+    x: 1960, y: 200, baseX: 1960, baseY: 200, width: 140, height: 18,
+    shiftX: -45, shiftY: 25, phase: 2.4, dynamic: true,
+    zoneOffsets: { "finish-vista": { x: 40, y: 70 } },
+  },
   { x: 2140, y: 320, baseX: 2140, baseY: 320, width: 180, height: 18 },
 ];
 
 function updatePlatforms(dt) {
   const maxCamX = Math.max(1, WORLD_CONFIG.width - CANVAS_CONFIG.width);
   const camProgress = camera.x / maxCamX;
-  const smooth = 1 - Math.exp(-10 * dt);
+  const smooth = 1 - Math.exp(-8 * dt);
+  const activeZoneId = camera.activeZone ? camera.activeZone.id : null;
 
   for (const platform of platforms) {
     if (!platform.dynamic) continue;
@@ -56,9 +85,19 @@ function updatePlatforms(dt) {
     const prevX = platform.x;
     const prevY = platform.y;
 
-    const wave = Math.sin(camProgress * Math.PI * 4 + (platform.phase || 0));
-    const targetX = platform.baseX + wave * (platform.shiftX || 0);
-    const targetY = platform.baseY + wave * (platform.shiftY || 0);
+    let targetX;
+    let targetY;
+
+    const zoneOffset = activeZoneId && platform.zoneOffsets && platform.zoneOffsets[activeZoneId];
+    if (zoneOffset) {
+      // Rearrange into a new path layout when the linked camera trigger is active
+      targetX = platform.baseX + zoneOffset.x;
+      targetY = platform.baseY + zoneOffset.y;
+    } else {
+      const wave = Math.sin(camProgress * Math.PI * 4 + (platform.phase || 0));
+      targetX = platform.baseX + wave * (platform.shiftX || 0);
+      targetY = platform.baseY + wave * (platform.shiftY || 0);
+    }
 
     platform.x += (targetX - platform.x) * smooth;
     platform.y += (targetY - platform.y) * smooth;
@@ -439,6 +478,9 @@ function update(dt) {
         player.y = platform.y - player.height;
         player.vy = 0;
         player.isGrounded = true;
+        // Carry the player along if standing on a moving/rearranging platform
+        if (platform.dx) player.x += platform.dx;
+        if (platform.dy) player.y += platform.dy;
         break;
       }
     }
