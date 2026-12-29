@@ -21,19 +21,29 @@ const gameState = {
   camera: { x: 0, y: 0 },
 };
 
+const WORLD_CONFIG = {
+  groundY: CANVAS_CONFIG.height - 60,
+};
+
 const player = {
   x: CANVAS_CONFIG.width / 2 - 20,
-  y: CANVAS_CONFIG.height / 2 - 20,
+  y: WORLD_CONFIG.groundY - 40,
   width: 40,
   height: 40,
   speed: 260, // pixels per second
+  vy: 0,
+  jumpForce: -520, // negative is upward
+  gravity: 1350, // pixels per second squared
+  isGrounded: true,
   color: "#38bdf8",
   outlineColor: "#e0f2fe",
   glowColor: "rgba(56, 189, 248, 0.45)",
 
   reset() {
     this.x = CANVAS_CONFIG.width / 2 - this.width / 2;
-    this.y = CANVAS_CONFIG.height / 2 - this.height / 2;
+    this.y = WORLD_CONFIG.groundY - this.height;
+    this.vy = 0;
+    this.isGrounded = true;
   },
 
   draw(context) {
@@ -97,6 +107,7 @@ function configureCanvas() {
 const keys = {
   left: false,
   right: false,
+  jump: false,
 };
 
 function handleKeyChange(event, isPressed) {
@@ -110,6 +121,14 @@ function handleKeyChange(event, isPressed) {
     case "KeyD":
       keys.right = isPressed;
       if (isPressed && event.code === "ArrowRight") event.preventDefault();
+      break;
+    case "ArrowUp":
+    case "KeyW":
+    case "Space":
+      keys.jump = isPressed;
+      if (isPressed && (event.code === "ArrowUp" || event.code === "Space")) {
+        event.preventDefault();
+      }
       break;
   }
 }
@@ -127,6 +146,24 @@ function update(dt) {
     // Clamp player within the visible canvas bounds
     const maxX = CANVAS_CONFIG.width - player.width;
     player.x = Math.max(0, Math.min(maxX, player.x));
+  }
+
+  // Jump trigger when grounded
+  if (keys.jump && player.isGrounded) {
+    player.vy = player.jumpForce;
+    player.isGrounded = false;
+  }
+
+  // Apply gravity and vertical movement
+  player.vy += player.gravity * dt;
+  player.y += player.vy * dt;
+
+  // Ground collision
+  const groundTop = WORLD_CONFIG.groundY - player.height;
+  if (player.y >= groundTop) {
+    player.y = groundTop;
+    player.vy = 0;
+    player.isGrounded = true;
   }
 }
 
@@ -151,6 +188,12 @@ function render() {
     ctx.lineTo(width, y);
   }
   ctx.stroke();
+
+  // Draw ground surface
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, WORLD_CONFIG.groundY, width, height - WORLD_CONFIG.groundY);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(0, WORLD_CONFIG.groundY, width, 3);
 
   // Draw player character
   player.draw(ctx);
@@ -240,6 +283,7 @@ function init() {
   window.addEventListener("blur", () => {
     keys.left = false;
     keys.right = false;
+    keys.jump = false;
   });
 
   window.addEventListener("resize", () => {
