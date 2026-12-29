@@ -410,6 +410,16 @@ function updatePlatforms(dt) {
 
     platform.dx = platform.x - prevX;
     platform.dy = platform.y - prevY;
+
+    // Rotating stage geometry
+    if (platform.rotateAmp) {
+      const rotSpeed = platform.rotateSpeed || 1.6;
+      platform.angle =
+        Math.sin(gameState.elapsedTime * rotSpeed + (platform.phase || 0)) *
+        platform.rotateAmp;
+    } else {
+      platform.angle = 0;
+    }
   }
 }
 
@@ -419,6 +429,7 @@ function resetPlatforms() {
     platform.y = platform.baseY;
     platform.dx = 0;
     platform.dy = 0;
+    platform.angle = 0;
   }
 }
 
@@ -625,25 +636,41 @@ function drawPlatforms(context) {
   platforms.forEach((platform) => {
     context.save();
 
+    const cx = platform.x + platform.width / 2;
+    const cy = platform.y + platform.height / 2;
+    const drawX = -platform.width / 2;
+    const drawY = -platform.height / 2;
+
+    context.translate(cx, cy);
+    if (platform.angle) {
+      context.rotate(platform.angle);
+    }
+
     // Platform body (subtle purple tint for camera-linked dynamic platforms)
     context.fillStyle = platform.dynamic ? "#3b3556" : "#334155";
     context.beginPath();
-    context.roundRect(platform.x, platform.y, platform.width, platform.height, 6);
+    context.roundRect(drawX, drawY, platform.width, platform.height, 6);
     context.fill();
 
-    // Top highlight edge
-    context.fillStyle = platform.dynamic ? "#a78bfa" : "#38bdf8";
+    // Top highlight edge (gold tint for rotating platforms)
+    context.fillStyle = platform.rotateAmp
+      ? "#fbbf24"
+      : platform.dynamic
+      ? "#a78bfa"
+      : "#38bdf8";
     context.beginPath();
-    context.roundRect(platform.x, platform.y, platform.width, 4, [6, 6, 0, 0]);
+    context.roundRect(drawX, drawY, platform.width, 4, [6, 6, 0, 0]);
     context.fill();
 
     // Subtle border
-    context.strokeStyle = platform.dynamic
+    context.strokeStyle = platform.rotateAmp
+      ? "rgba(251, 191, 36, 0.55)"
+      : platform.dynamic
       ? "rgba(167, 139, 250, 0.45)"
       : "rgba(148, 163, 184, 0.3)";
     context.lineWidth = 1;
     context.beginPath();
-    context.roundRect(platform.x, platform.y, platform.width, platform.height, 6);
+    context.roundRect(drawX, drawY, platform.width, platform.height, 6);
     context.stroke();
 
     context.restore();
@@ -1018,6 +1045,7 @@ const LEVEL_2_DATA = {
     {
       x: 500, y: 210, baseX: 500, baseY: 210, width: 110, height: 18,
       shiftX: -45, shiftY: 55, phase: 1.4, dynamic: true,
+      rotateAmp: 0.14, rotateSpeed: 1.8,
       zoneOffsets: { "l2-shift": { x: 95, y: 40 } },
     },
     { x: 690, y: 300, baseX: 690, baseY: 300, width: 120, height: 18 },
@@ -1030,6 +1058,7 @@ const LEVEL_2_DATA = {
     {
       x: 1100, y: 175, baseX: 1100, baseY: 175, width: 115, height: 18,
       shiftX: -65, shiftY: 45, phase: 2.1, dynamic: true,
+      rotateAmp: 0.16, rotateSpeed: 2.0,
       zoneOffsets: { "l2-gauntlet": { x: 80, y: 55 } },
     },
     { x: 1290, y: 280, baseX: 1290, baseY: 280, width: 130, height: 18 },
@@ -1042,6 +1071,7 @@ const LEVEL_2_DATA = {
     {
       x: 1700, y: 290, baseX: 1700, baseY: 290, width: 120, height: 18,
       shiftX: 0, shiftY: -65, phase: 0.5, dynamic: true,
+      rotateAmp: 0.12, rotateSpeed: 1.5,
       zoneOffsets: { "l2-summit": { x: 65, y: -60 } },
     },
     {
