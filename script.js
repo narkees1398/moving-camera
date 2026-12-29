@@ -25,6 +25,41 @@ const WORLD_CONFIG = {
   groundY: CANVAS_CONFIG.height - 60,
 };
 
+const platforms = [
+  { x: 100, y: 340, width: 150, height: 18 },
+  { x: 310, y: 270, width: 180, height: 18 },
+  { x: 560, y: 210, width: 140, height: 18 },
+  { x: 520, y: 340, width: 190, height: 18 },
+  { x: 170, y: 180, width: 110, height: 18 },
+];
+
+function drawPlatforms(context) {
+  platforms.forEach((platform) => {
+    context.save();
+
+    // Platform body
+    context.fillStyle = "#334155";
+    context.beginPath();
+    context.roundRect(platform.x, platform.y, platform.width, platform.height, 6);
+    context.fill();
+
+    // Top highlight edge
+    context.fillStyle = "#38bdf8";
+    context.beginPath();
+    context.roundRect(platform.x, platform.y, platform.width, 4, [6, 6, 0, 0]);
+    context.fill();
+
+    // Subtle border
+    context.strokeStyle = "rgba(148, 163, 184, 0.3)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.roundRect(platform.x, platform.y, platform.width, platform.height, 6);
+    context.stroke();
+
+    context.restore();
+  });
+}
+
 const player = {
   x: CANVAS_CONFIG.width / 2 - 20,
   y: WORLD_CONFIG.groundY - 40,
@@ -155,8 +190,29 @@ function update(dt) {
   }
 
   // Apply gravity and vertical movement
+  const prevBottom = player.y + player.height;
   player.vy += player.gravity * dt;
   player.y += player.vy * dt;
+  player.isGrounded = false;
+
+  // Player-platform collision detection (landing on top)
+  if (player.vy >= 0) {
+    for (const platform of platforms) {
+      const overlapsX =
+        player.x + player.width > platform.x &&
+        player.x < platform.x + platform.width;
+      const crossedTop =
+        prevBottom <= platform.y &&
+        player.y + player.height >= platform.y;
+
+      if (overlapsX && crossedTop) {
+        player.y = platform.y - player.height;
+        player.vy = 0;
+        player.isGrounded = true;
+        break;
+      }
+    }
+  }
 
   // Ground collision
   const groundTop = WORLD_CONFIG.groundY - player.height;
@@ -194,6 +250,9 @@ function render() {
   ctx.fillRect(0, WORLD_CONFIG.groundY, width, height - WORLD_CONFIG.groundY);
   ctx.fillStyle = "#38bdf8";
   ctx.fillRect(0, WORLD_CONFIG.groundY, width, 3);
+
+  // Draw static platforms
+  drawPlatforms(ctx);
 
   // Draw player character
   player.draw(ctx);
