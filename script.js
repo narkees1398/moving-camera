@@ -2,8 +2,10 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const startBtn = document.getElementById("startBtn");
 const resetBtn = document.getElementById("resetBtn");
+const levelEl = document.getElementById("level");
 const scoreEl = document.getElementById("score");
 const timerEl = document.getElementById("timer");
+const statusEl = document.getElementById("status");
 const positionEl = document.getElementById("position");
 
 const CANVAS_CONFIG = {
@@ -1092,7 +1094,27 @@ function render() {
   }
 
   // Sync HUD
+  if (levelEl) levelEl.textContent = `Level: ${gameState.currentLevel}`;
   if (scoreEl) scoreEl.textContent = `Score: ${gameState.score}`;
+  if (statusEl) {
+    let hudStatus = "Ready";
+    let statusColor = "#94a3b8";
+    if (gameState.levelComplete) {
+      hudStatus = "Complete";
+      statusColor = "#34d399";
+    } else if (gameState.timeUp) {
+      hudStatus = "Time's Up";
+      statusColor = "#fb7185";
+    } else if (gameState.isRunning) {
+      hudStatus = "Playing";
+      statusColor = "#38bdf8";
+    } else if (gameState.elapsedTime > 0) {
+      hudStatus = "Paused";
+      statusColor = "#fde047";
+    }
+    statusEl.textContent = hudStatus;
+    statusEl.style.color = statusColor;
+  }
   if (timerEl) {
     const secs = Math.ceil(gameState.timeRemaining);
     timerEl.textContent = `Time: ${secs}s`;
