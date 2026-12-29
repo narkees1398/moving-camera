@@ -1030,28 +1030,35 @@ function render() {
     ctx.textBaseline = "middle";
     ctx.fillText("Level 1 Complete!", width / 2, height / 2 - 22);
 
-  // Level Complete overlay with score breakdown
+  // Level Complete / Victory overlay with score breakdown
   if (gameState.levelComplete) {
-    ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+    const isFinalVictory = gameState.currentLevel === 2;
+    ctx.fillStyle = isFinalVictory
+      ? "rgba(6, 78, 59, 0.84)"
+      : "rgba(2, 6, 23, 0.78)";
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = "#34d399";
-    ctx.font = "700 32px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = isFinalVictory ? "#6ee7b7" : "#34d399";
+    ctx.font = "700 34px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Level ${gameState.currentLevel} Complete!`, width / 2, height / 2 - 58);
+    ctx.fillText(
+      isFinalVictory ? "Victory! You Won!" : `Level ${gameState.currentLevel} Complete!`,
+      width / 2,
+      height / 2 - 58
+    );
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "500 16px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      `Time: ${gameState.elapsedTime.toFixed(1)}s  ·  Total Score: ${gameState.score}`,
+      `Time: ${gameState.elapsedTime.toFixed(1)}s  ·  Final Score: ${gameState.score}`,
       width / 2,
       height / 2 - 22
     );
 
     if (gameState.levelScoreBreakdown) {
       const { baseBonus, timeBonus, checkpointBonus } = gameState.levelScoreBreakdown;
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = "#cbd5e1";
       ctx.font = "400 14px system-ui, -apple-system, sans-serif";
       ctx.fillText(
         `Base +${baseBonus}  ·  Time Bonus +${timeBonus}  ·  Checkpoints +${checkpointBonus}`,
@@ -1062,35 +1069,38 @@ function render() {
 
     ctx.fillStyle = "#38bdf8";
     ctx.font = "600 14px system-ui, -apple-system, sans-serif";
-    const nextPrompt =
-      gameState.currentLevel === 1
-        ? "Click Next Level to enter Level 2"
-        : "Click Play Again or Reset to restart";
+    const nextPrompt = isFinalVictory
+      ? "Click Play Again or Reset to start over"
+      : "Click Next Level to enter Level 2";
     ctx.fillText(nextPrompt, width / 2, height / 2 + 48);
   }
 
-  // Time's Up overlay
+  // Game Over (Time's Up) overlay
   if (gameState.timeUp) {
-    ctx.fillStyle = "rgba(2, 6, 23, 0.8)";
+    const progressPct = Math.min(
+      100,
+      Math.max(0, Math.round((player.x / exitPortal.x) * 100))
+    );
+    ctx.fillStyle = "rgba(30, 8, 18, 0.85)";
     ctx.fillRect(0, 0, width, height);
 
     ctx.fillStyle = "#f43f5e";
     ctx.font = "700 34px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("Time's Up!", width / 2, height / 2 - 24);
+    ctx.fillText("Game Over — Time's Up!", width / 2, height / 2 - 36);
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "500 16px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      `Level ${gameState.currentLevel}  ·  Score: ${gameState.score}`,
+      `Level ${gameState.currentLevel}  ·  Progress: ${progressPct}%  ·  Score: ${gameState.score}`,
       width / 2,
-      height / 2 + 14
+      height / 2 + 4
     );
 
     ctx.fillStyle = "#38bdf8";
     ctx.font = "600 14px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Click Retry or Reset to try again", width / 2, height / 2 + 48);
+    ctx.fillText("Click Retry or Reset to try again", width / 2, height / 2 + 42);
   }
 
   // Sync HUD
